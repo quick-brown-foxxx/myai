@@ -18,10 +18,27 @@ export async function resolveOpenCodeCommand() {
   if (voltaPackageBinary) return voltaPackageBinary;
 
   const candidate = await findCommand('opencode');
-  if (!candidate) return 'opencode';
+  if (!candidate) return null;
 
   return await findWrapperExecTarget(candidate) || candidate;
 }
+
+export async function resolveBinary(envVar, names) {
+  if (process.env[envVar]) return process.env[envVar];
+
+  for (const name of names) {
+    const candidate = await findCommand(name);
+    if (candidate) return await findWrapperExecTarget(candidate) || candidate;
+  }
+
+  return null;
+}
+
+export const resolveOpenCodeV2Command = () =>
+  resolveBinary('MYAI_OPENCODE_V2_BIN', ['opencode-v2', 'opencode2']);
+
+export const resolveKiloCommand = () =>
+  resolveBinary('MYAI_KILO_BIN', ['kilo']);
 
 export async function getOpencodeVersion(opencode) {
   try {
@@ -194,11 +211,15 @@ export function makeIsolatedEnv(config, dirs) {
 }
 
 export async function runJson(command, args, options) {
-  const { stdout } = await execFileAsync(command, args, {
+  const { stdout, stderr } = await execFileAsync(command, args, {
     ...options,
     timeout: 60_000,
     maxBuffer: 10 * 1024 * 1024,
   });
+
+  if (!stdout.trim()) {
+    throw new Error(`runJson received empty stdout from: ${command} ${args.join(' ')}\nstderr:\n${stderr}`);
+  }
 
   return JSON.parse(stdout);
 }
@@ -207,6 +228,7 @@ export function spawnCollect(command, args, options) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       env: options.env,
+      cwd: options.cwd,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let stdout = '';

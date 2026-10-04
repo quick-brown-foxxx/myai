@@ -95,7 +95,8 @@ session start; they do not install the full skill set.
 ```text
 OpenCode hierarchy config -> .opencode/opencode.json and .opencode/agents/
 KiloCode hierarchy config -> kilo.json and .kilo/plugin/index.js (re-exports from .opencode/plugins/)
-OpenCode package entrypoint -> package.json -> .opencode/plugins/using-my-skills.js
+OpenCode package entrypoint -> package.json -> .opencode/plugins/index.js (hybrid V1+V2)
+Feature logic               -> .opencode/plugins/<feature>/index.js and core.js
 Claude plugin metadata      -> .claude-plugin/plugin.json and marketplace.json
 Claude-style hook           -> hooks/hooks.json -> hooks/session-start
 ```
@@ -103,7 +104,10 @@ Claude-style hook           -> hooks/hooks.json -> hooks/session-start
 When editing bootstrap behavior:
 
 - Edit `skills/using-my-skills/SKILL.md` for bootstrap content.
-- Edit `.opencode/plugins/using-my-skills.js` only for OpenCode/KiloCode injection logic.
+- Edit `.opencode/plugins/index.js` for the hybrid V1 `server()` / V2 `setup()` entrypoint.
+- Edit `.opencode/plugins/using-my-skills/` for bootstrap injection logic. Keep
+  feature modules free of a `default` export so V2 local discovery does not load
+  them as extra plugins.
 - Edit `.kilo/plugin/index.js` only when KiloCode needs a divergent plugin entrypoint.
 - Edit `hooks/session-start` only for Claude-style hook output.
 - Keep the injected `MYAI_SKILLS_BOOTSTRAP` marker stable unless all adapters and

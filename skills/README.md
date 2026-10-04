@@ -168,7 +168,7 @@ Auto-injection is handled outside the skill file:
 
 ```text
 Claude-style agents -> hooks/session-start -> skills/using-my-skills/SKILL.md
-OpenCode            -> .opencode/plugins/using-my-skills.js -> skills/using-my-skills/SKILL.md
+OpenCode            -> .opencode/plugins/index.js -> skills/using-my-skills/SKILL.md
 Plain skill install -> agent loads using-my-skills on demand
 ```
 
@@ -565,8 +565,9 @@ Current assumptions:
 - `skills/` is the canonical source.
 - This README names canonical skills only.
 - `hooks/session-start` injects `using-my-skills` for Claude-style plugin sessions.
-- `.opencode/plugins/using-my-skills.js` only injects `using-my-skills` for
-  OpenCode plugin sessions. Not installs skills.
+- `.opencode/plugins/index.js` is the hybrid OpenCode/KiloCode plugin
+  entrypoint. It only injects `using-my-skills` for plugin sessions. It does not
+  install skills.
 
 Keep the physical structure flat and express relationships through this map,
 frontmatter, related-skill sections, and workflow maps inside skill files.

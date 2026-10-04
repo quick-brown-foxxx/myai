@@ -9,6 +9,9 @@ const skillName = 'using-my-skills';
 const bundledSkillPath = path.join(skillsDir, skillName, 'SKILL.md');
 
 export const marker = 'MYAI_SKILLS_BOOTSTRAP';
+// Detection guard: the bare `marker` also appears in AGENTS.md prose, so match
+// the HTML-style opening tag that only the injected wrapper emits.
+export const bootstrapOpenTag = `<${marker}>`;
 export const debugEnvVar = 'MYAI_OPENCODE_BOOTSTRAP_DEBUG';
 export const agentTagPattern = /^>\s*machine-readable-agent-tag:\s*\S+\s*$/im;
 

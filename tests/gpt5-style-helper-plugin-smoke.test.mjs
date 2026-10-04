@@ -35,6 +35,10 @@ test('smoke: packed root router enables GPT-5 style helper through real opencode
   }
 
   const opencode = await resolveOpenCodeCommand();
+  if (!opencode) {
+    t.skip('set MYAI_OPENCODE_BIN to run the V1 smoke test');
+    return;
+  }
   const { authPath: existingAuthPath } = await preflightOpenCodeSmoke(t, { opencode, model: smokeModel });
 
   const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'myai-opencode-gpt5-smoke-'));

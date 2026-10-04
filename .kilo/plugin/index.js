@@ -1,13 +1,14 @@
 /**
  * KiloCode canonical plugin entrypoint.
  *
- * KiloCode discovers plugins via {plugin,plugins}/*.{ts,js} in .kilo/,
- * .kilocode/, and .opencode/ config directories. This file is the canonical
- * KiloCode entrypoint; all implementation lives in .opencode/plugins/ to
- * avoid duplication.
+ * KiloCode discovers plugins via {plugin,plugins}/*.{ts,js} in .kilo/ and
+ * .kilocode/ config directories. This file is the canonical KiloCode
+ * entrypoint; all implementation lives in .opencode/plugins/ to avoid
+ * duplication.
  *
- * If KiloCode ever diverges from OpenCode in plugin API, adaptations go here
- * without touching the shared implementation.
+ * KiloCode V1 calls the default export's `server(input, options)` hook.
+ * KiloCode V2 would call `setup(ctx)`, which the shared hybrid entrypoint
+ * already provides.
  */
 
-export { UsingMySkillsPlugin, Gpt5StyleHelperPlugin } from '../../.opencode/plugins/index.js';
+export { default } from '../../.opencode/plugins/index.js';

@@ -38,6 +38,10 @@ test('smoke: packed using-my-skills plugin injects bootstrap through real openco
   }
 
   const opencode = await resolveOpenCodeCommand();
+  if (!opencode) {
+    t.skip('set MYAI_OPENCODE_BIN to run the V1 smoke test');
+    return;
+  }
   const { authPath: existingAuthPath } = await preflightOpenCodeSmoke(t, { opencode, model: smokeModel });
 
   const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'myai-opencode-bootstrap-smoke-'));
@@ -85,4 +89,9 @@ test('smoke: packed using-my-skills plugin injects bootstrap through real openco
   );
 
   assert.equal(extractText(result.stdout).trim(), smokeProofToken);
+  assert.match(
+    result.stderr,
+    /\[myai-bootstrap\] selected \{"source":"/,
+    'the resolver must run and select a skill (proves the injection path ran, not just model skill discovery)',
+  );
 });

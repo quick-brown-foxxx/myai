@@ -117,6 +117,25 @@ Add this to `opencode.json`:
 
 Restart OpenCode after changing plugin config.
 
+For **OpenCode V2**, use the `plugins` key and the object form. V2 discovers
+`.opencode/plugins/` automatically, and the plugin entrypoint supports both
+hosts:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "myai@git+https://github.com/quick-brown-foxxx/myai.git",
+      "options": {
+        "usingMySkills": { "enabled": true }, // myai skills guide auto injection
+        "gpt5StyleHelper": { "enabled": true } // writing style for gpt-5*
+      }
+    }
+  ]
+}
+```
+
 > **Updating git-installed plugins:** OpenCode usually not auto updates plugins installed from git.
 > To force an update, quit OpenCode, remove the plugin directory under the
 > OS cache path (`~/.cache/opencode/packages/` on Linux,
