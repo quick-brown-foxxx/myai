@@ -1,23 +1,31 @@
 {
-  "_comment": "Merge the scripts and lint-staged keys into package.json. All commands are cross-platform (no POSIX-only shell). Verification commands are non-mutating; fixes are explicit and run in the pre-commit hook. Prettier runs before eslint so organize-imports removes unused imports before no-unused-vars can block the pipeline.",
+  "_comment": "Merge the scripts and lint-staged keys into package.json. All commands are cross-platform (no POSIX-only shell). The default `eslint .` is UNTYPED (fast); `lint-full` loads eslint.config.typed.ts. Prettier runs before eslint so organize-imports removes unused imports before no-unused-vars can block the pipeline. Agents should run `lint-full:fix` before committing; lint-staged is the final automatic gate.",
   "scripts": {
     "lint": "eslint .",
     "lint:fix": "prettier --write . && eslint . --fix && prettier --write .",
+    "lint:typed": "eslint --config eslint.config.typed.ts .",
+    "lint:typed:fix": "eslint --config eslint.config.typed.ts . --fix && prettier --write .",
+    "lint-full": "tsc --noEmit && eslint --config eslint.config.typed.ts . && prettier --check .",
+    "lint-full:fix": "prettier --write . && eslint --config eslint.config.typed.ts . --fix && prettier --write . && tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "typecheck:watch": "tsc --noEmit --watch",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "test": "vitest run",
-    "check": "tsc --noEmit && eslint . && prettier --check . && vitest run",
     "prepare": "husky"
   },
   "lint-staged": {
-    "*.{ts,tsx}": ["prettier --write", "eslint --fix", "prettier --write"],
+    "*.{ts,tsx}": [
+      "prettier --write",
+      "eslint --config eslint.config.typed.ts --fix",
+      "prettier --write"
+    ],
     "*.{json,md,css,scss,yaml,yml,html}": ["prettier --write"]
   },
   "_cadence": {
-    "local-edit": "tsc --watch (type gate) + editor ESLint. Typed eslint is ~7s/edit, so run it at commit, not on every save.",
-    "pre-commit": "lint-staged: prettier (organizes/removes imports) then eslint --fix on staged files; typed via projectService.",
-    "ci": "pnpm check (full typed eslint + tsc + tests)"
+    "local-edit": "tsc --watch (type gate) + editor ESLint (untyped default config, fast)",
+    "agent-before-commit": "pnpm lint-full:fix (fixes formatting/imports/lint, then reports types)",
+    "automatic": "pre-commit: lint-staged runs the TYPED config on staged files (final gate)",
+    "ci": "pnpm lint-full && pnpm test"
   }
 }

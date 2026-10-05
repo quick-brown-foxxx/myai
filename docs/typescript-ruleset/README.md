@@ -18,24 +18,43 @@ Everything is cross-platform (Linux / macOS / Windows) — no POSIX-only shell.
 
 ```text
 templates/
-├── eslint.config.ts        the ruleset
+├── eslint.shared.ts        rules shared by both modes (NOT auto-loaded)
+├── eslint.config.ts        default UNTYPED config (editor + fast local)
+├── eslint.config.typed.ts  type-aware config (pre-commit + CI, via --config)
 ├── tsconfig.base.json      strict compiler floor
 ├── tsconfig.json           single project config (default)
 ├── reset.d.ts              ts-reset safety-only subset
 ├── .prettierrc             formatting + organize-imports
 ├── .prettierignore
+├── .gitignore
 ├── .gitattributes          LF normalization for Windows
-├── .husky/pre-commit       lint-staged (autofix cosmetic rules)
+├── .husky/pre-commit       lint-staged (typed lint + Prettier autofix)
 └── package.scripts.json    scripts + lint-staged + cadence
 ```
+
+### Two configs, one shared source
+
+`eslint.shared.ts` holds everything common (ignores, `strictTypeChecked`, the
+non-type-aware deltas, the test zone). The two entry configs differ only in the
+tail:
+
+```text
+eslint.config.ts        = shared + disableTypeChecked          (untyped, fast)
+eslint.config.typed.ts  = shared + projectService + typed deltas (type-aware)
+```
+
+No duplication. `eslint .` uses the untyped default automatically; the typed
+config is loaded explicitly with `--config eslint.config.typed.ts`. The shared
+file is not auto-discovered by ESLint.
 
 ## Adopt it
 
 Copy the templates into the project root (use your shell or a small Node script):
 
 ```text
-eslint.config.ts  tsconfig.base.json  tsconfig.json  .prettierrc
-.prettierignore   .gitignore          .gitattributes  .husky/pre-commit
+eslint.shared.ts  eslint.config.ts  eslint.config.typed.ts
+tsconfig.base.json  tsconfig.json  .prettierrc  .prettierignore
+.gitignore  .gitattributes  .husky/pre-commit
 reset.d.ts -> src/reset.d.ts
 ```
 
@@ -68,6 +87,9 @@ Then: `pnpm typecheck && pnpm lint && pnpm format && pnpm test`.
 4. **Prettier last.** `eslint-config-prettier` disables all formatting rules.
 5. **One owner per concern.** ESLint owns bug rules; Prettier + the hook own
    formatting and imports; `tsc` owns the type gate.
+6. **Untyped tail must call `disableTypeChecked`.** If you add a type-aware rule
+   to `eslint.shared.ts`, move it to `eslint.config.typed.ts` instead, or the
+   untyped run will error ("rule requires type information").
 
 ## What is intentionally NOT enforced
 
@@ -106,9 +128,12 @@ Our deltas add:
 ## Library overlay (published packages)
 
 Applications use the defaults. For a published library, uncomment the
-`explicit-function-return-type` block in `eslint.config.ts` (it is marked) so
-public API return types are explicit. Optionally add `consistent-type-exports`
-and `explicit-module-boundary-types`.
+`explicit-function-return-type` block in `eslint.shared.ts` (it is marked) so
+public API return types are explicit. `explicit-function-return-type` is
+syntactic, so the overlay works in both modes. Optionally add
+`consistent-type-exports` — that one **is** type-aware, so put it in
+`eslint.config.typed.ts`, not in the shared file. `explicit-module-boundary-types`
+is also type-aware (typed config).
 
 ## Adjustment guide
 
@@ -136,7 +161,7 @@ Documented options:
 
 | Rule | Lever |
 | --- | --- |
-| `strict-boolean-expressions` | Already nullable-tolerant. To allow non-null strings/numbers, set `allowString/Number: true` (nullable cases still caught) |
+| `strict-boolean-expressions` | Catches non-null strings/numbers and nullable string/number. `nullable boolean/object` are allowed by default (common idiom). To also allow non-null strings/numbers, set `allowString/Number: true` |
 | `switch-exhaustiveness-check` | `{ considerDefaultExhaustiveForUnions: true }` |
 | `eqeqeq` | `{ null: 'ignore' }` for the `x == null` idiom |
 | `consistent-type-assertions` | `{ objectLiteralTypeAssertions: 'never' }` for stricter literal casts |
@@ -145,7 +170,7 @@ Documented options:
 ## Test zone
 
 Tests keep the typed async/module core and relax only fixture/mock-hostile rules.
-See the `files:` blocks in `eslint.config.ts`. Key facts:
+See the `files:` blocks in `eslint.shared.ts`. Key facts:
 
 - `unbound-method` is a **non-configurable** false positive under Vitest matchers
   (`expect(obj.method).toHaveBeenCalled()`) → off in tests only.
@@ -196,14 +221,21 @@ TS program is rebuilt. `tsc --watch` is the incremental type gate.
 
 | Stage | Run | Budget |
 | --- | --- | --- |
-| Local edit | `tsc --watch` (incremental type gate) + editor ESLint | < 2 s |
-| Pre-commit | lint-staged (prettier + `eslint --fix`, typed via `projectService`) | ~7 s |
-| CI | full typed `eslint` + `pnpm check` | seconds/minutes |
+| Local edit | `tsc --watch` + editor ESLint (default **untyped** config) | < 2 s |
+| Agent before commit | `pnpm lint-full:fix` (fixes, then reports types) | ~7 s |
+| Automatic | pre-commit `lint-staged` runs the **typed** config on staged files | ~7 s |
+| CI | `pnpm lint-full && pnpm test` | seconds/minutes |
 
-The ruleset is the same everywhere; only the invocation changes. The shipped
-`eslint` is always typed (`projectService: true`), so it is ~7 s/edit on a
-40k-LOC repo — run it at commit, not on every save. Typed lint never replaces
-`tsc`; running both per edit is double work.
+`lint-full` = `tsc --noEmit` + typed ESLint + `prettier --check` (non-mutating).
+`lint-full:fix` applies formatting/import fixes first, then reports the type gate.
+Tests are a separate script on purpose: `lint-full` is the lint/type gate only.
+
+Two modes share one ruleset. The default `eslint .` is untyped (no TS program →
+fast); `lint-full` / `lint:typed` / pre-commit / CI load `eslint.config.typed.ts`,
+which builds the program and enables the type-aware rules (`no-floating-promises`,
+`no-misused-promises`, `no-unsafe-*`, `strict-boolean-expressions`,
+`switch-exhaustiveness-check`). Run the typed mode at commit/CI, not per save.
+Typed lint never replaces `tsc`; running both per edit is double work.
 
 ## ts-reset
 

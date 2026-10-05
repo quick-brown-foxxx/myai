@@ -975,6 +975,7 @@ an error** — it belongs in a pre-commit autofix hook. Applied changes:
 | `consistent-type-imports` + `no-import-type-side-effects` | **Kept** (functional under `verbatimModuleSyntax`) |
 | tsconfig | **Single include-all `tsconfig.json` by default**; split only for genuine multi-runtime repos (`tsc --noEmit` must just work for agents) |
 | Cross-platform | All scripts/commands must run on Linux/macOS/Windows; `.gitattributes` LF; no POSIX-only shell |
+| ESLint modes | **Two configs, one shared source:** `eslint.shared.ts` (common) + `eslint.config.ts` (default **untyped**, editor/local) + `eslint.config.typed.ts` (**typed**, pre-commit/CI via `--config`). No env gates, no duplication |
 | Suppression wording | "Prefer not to disable a rule for the whole repo" — whole-repo disable is an accepted last resort |
 
 Staged artifact: `docs/typescript-ruleset/` (README + `templates/`).
