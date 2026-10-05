@@ -3,87 +3,112 @@
 > **Status:** Staged for review in `myai/docs`. Promote to `coding_rules_ts`
 > (mirroring `coding_rules_python`'s `rules/` + `templates/`) after review.
 >
-> This is the deliverable from the research in
-> `../typescript-strict-ruleset-research.md`. Every default here maps to an
-> executed experiment (E1–E8); see that document for evidence.
+> Derived from the research in `../typescript-strict-ruleset-research.md`. Every
+> default maps to an executed experiment (E1–E8); see that document for evidence.
 
 ## What this is
 
-An opinionated, "just works" ESLint 9 flat config + strict `tsconfig` set for
-modern TypeScript applications, designed to catch the most common bug families
-without becoming a rule-disabling exercise. Prettier is assumed present and owns
-all formatting.
+An opinionated, "just works" ESLint 9 flat config + strict `tsconfig` for modern
+TypeScript applications. It keeps only rules that catch **real bugs or real
+maintenance problems** and deliberately does **not** surface cosmetic concerns to
+the developer (or an AI agent) as errors. Formatting, import order, and unused
+imports are handled by Prettier and a pre-commit hook instead.
+
+Everything is cross-platform (Linux / macOS / Windows) — no POSIX-only shell.
 
 ```text
 templates/
 ├── eslint.config.ts        the ruleset
 ├── tsconfig.base.json      strict compiler floor
-├── tsconfig.json           solution root (references)
-├── tsconfig.src.json       app environment
-├── tsconfig.node.json      config files + scripts
-├── tsconfig.test.json      tests
+├── tsconfig.json           single project config (default)
 ├── reset.d.ts              ts-reset safety-only subset
-├── .prettierrc             formatting
-└── package.scripts.json    scripts + local/commit/CI cadence
+├── .prettierrc             formatting + organize-imports
+├── .prettierignore
+├── .gitattributes          LF normalization for Windows
+├── .husky/pre-commit       lint-staged (autofix cosmetic rules)
+└── package.scripts.json    scripts + lint-staged + cadence
 ```
 
 ## Adopt it
 
-```bash
-# Pin the compiler and ESLint major: typescript-eslint 8 peers TypeScript <6.1
-# and the ESLint 9/10 config loading path needs `jiti`.
-pnpm add -D eslint@^9 @eslint/js typescript-eslint@^8 typescript@~6.0 jiti \
-  eslint-config-prettier prettier eslint-plugin-import \
-  eslint-import-resolver-typescript @vitest/eslint-plugin \
-  @total-typescript/ts-reset vitest @types/node
-# if pnpm blocks a trusted dependency build:
-pnpm approve-builds --all
+Copy the templates into the project root (use your shell or a small Node script):
 
-# copy templates into the project root
-cp <this-dir>/templates/eslint.config.ts   .
-cp <this-dir>/templates/tsconfig*.json     .
-cp <this-dir>/templates/reset.d.ts         src/reset.d.ts
-cp <this-dir>/templates/.prettierrc        .
-cp <this-dir>/templates/.prettierignore    .
-# merge package.scripts.json into package.json
-# remove the vitest block from eslint.config.ts if not using Vitest
+```text
+eslint.config.ts  tsconfig.base.json  tsconfig.json  .prettierrc
+.prettierignore   .gitignore          .gitattributes  .husky/pre-commit
+reset.d.ts -> src/reset.d.ts
 ```
 
-Then: `pnpm typecheck && pnpm lint && pnpm format`.
+Merge `package.scripts.json` (scripts + `lint-staged`) into `package.json`, then
+install. Keep the install on a single line so it works in cmd/PowerShell too:
+
+```bash
+pnpm add -D eslint@^9 @eslint/js@^9 typescript-eslint@^8 typescript@~6.0 jiti eslint-config-prettier prettier prettier-plugin-organize-imports @vitest/eslint-plugin @total-typescript/ts-reset vitest @types/node husky lint-staged
+pnpm install
+pnpm approve-builds --all
+pnpm exec husky
+```
+
+Run `pnpm exec husky` once to wire the copied `.husky/pre-commit` (the root
+`prepare` script also does this on a clean `pnpm install`, but running it
+explicitly is reliable on first adoption). Do **not** run `husky init` — it
+overwrites the hook with its default.
+
+Then: `pnpm typecheck && pnpm lint && pnpm format && pnpm test`.
 
 ## Composition rules (do not break these)
 
 1. **Spread whole preset arrays.** `...tseslint.configs.strictTypeChecked`, never
    `configs.strictTypeChecked[1].rules`. Index `[1]` is the `eslint-recommended`
-   shim; the rules live at `[2]`. Confirmed: correct form enables 137 rules,
-   buggy form 47 (91 typed rules silently dead).
-2. **`strictTypeChecked` is the base, not `strict`.** It is a superset and covers
-   the async/unsafe family. `stylisticTypeChecked` is a separate, trimmed add-on.
-3. **`defineConfig` from `eslint/config`.** `tseslint.config` is deprecated and
-   trips the config's own `no-deprecated`.
+   shim; the rules live at `[2]`. Correct form enables 137 rules, buggy form 47
+   (91 typed rules silently dead).
+2. **`strictTypeChecked` is the base, not `strict`.** Superset; covers the
+   async/unsafe family. `stylisticTypeChecked` is intentionally not used.
+3. **`defineConfig` from `eslint/config`.** `tseslint.config` is deprecated.
 4. **Prettier last.** `eslint-config-prettier` disables all formatting rules.
-5. **One owner per concern.** ESLint owns unused code; Prettier owns formatting;
-   `tsc` owns the type gate.
+5. **One owner per concern.** ESLint owns bug rules; Prettier + the hook own
+   formatting and imports; `tsc` owns the type gate.
+
+## What is intentionally NOT enforced
+
+These are dropped because they cost developer/agent time without catching bugs.
+Autofixable ones run in the pre-commit hook instead.
+
+| Dropped from checks | Why | Where it lives now |
+| --- | --- | --- |
+| `import/order`, `import/first`, `import/newline-after-import` | Pure cosmetics; agents hand-edit instead of `--fix` | `prettier-plugin-organize-imports` in `prettier --write` |
+| unused imports (dedicated `unused-imports/*` rule) | Cosmetic; autofixable | `prettier-plugin-organize-imports` in the hook. Note: kept `no-unused-vars` also reports an unused import while editing; the hook clears it |
+| `import/no-unresolved` + `eslint-plugin-import` + resolver | Redundant with `tsc` (TS2307); extra deps | dropped entirely |
+| whole `stylisticTypeChecked` layer | Suggestions with near-zero bug value | dropped |
+| `no-confusing-void-expression` | Low value, noisy | dropped |
+| `explicit-function-return-type` | High edit volume, weak value for apps | **library overlay only** (see below) |
+
+Kept despite being stylistic-looking, because they catch real problems:
+`consistent-type-imports` + `no-import-type-side-effects` (required by
+`verbatimModuleSyntax`; TS1484 otherwise), `consistent-type-assertions`,
+`no-deprecated`, `no-unused-vars`.
 
 ## What the base preset misses (why the deltas exist)
 
-`strictTypeChecked` is correctness-first and deliberately omits high-signal
-opinionated rules. Our deltas add:
+`strictTypeChecked` is correctness-first and omits high-signal opinionated rules.
+Our deltas add:
 
-| Delta | Bug family it protects |
+| Delta | Bug family |
 | --- | --- |
-| `consistent-type-imports` + `no-import-type-side-effects` | Required by `verbatimModuleSyntax`; no preset offers these |
+| `consistent-type-imports` + `no-import-type-side-effects` | `verbatimModuleSyntax` correctness |
+| `consistent-type-assertions` | Angle-bracket assertion confusion |
 | `switch-exhaustiveness-check` | Union drift / missing cases |
 | `strict-boolean-expressions` | Empty-string/0/null treated as false |
-| `explicit-function-return-type` | Unstable inferred public surfaces |
 | `no-restricted-types` (`object`) | Shapes that say nothing |
 | `eqeqeq` | Coercion bugs |
-| `no-confusing-void-expression` (tuned) | Void-in-expression noise |
 | `no-console` (allow warn/error) | Debug leakage |
-| `import/no-unresolved` + `import/order` + resolver | Broken/unsorted imports |
 
-Trimmed out of `stylisticTypeChecked`: `array-type`,
-`consistent-type-definitions`, `no-empty-function` (bikeshed / handled elsewhere).
+## Library overlay (published packages)
+
+Applications use the defaults. For a published library, uncomment the
+`explicit-function-return-type` block in `eslint.config.ts` (it is marked) so
+public API return types are explicit. Optionally add `consistent-type-exports`
+and `explicit-module-boundary-types`.
 
 ## Adjustment guide
 
@@ -91,32 +116,31 @@ Trimmed out of `stylisticTypeChecked`: `array-type`,
 
 | Situation | Adjust |
 | --- | --- |
-| **Library / published package** | Keep `explicit-function-return-type` enforced; consider `explicit-module-boundary-types`; add `consistent-type-exports` |
-| **Application** | Current defaults are the target |
-| **React / Next** | Owned by `setting-up-react-frontends`; add `react-hooks`, tune `no-misused-promises` `checksVoidReturn.attributes:false` and `no-confusing-void-expression` for event handlers |
-| **Untyped third-party lib at the edge** | Scope-relax `no-unsafe-*` for the wrapper module only, or write a typed wrapper/stub. Never blanket-disable |
-| **Vendored/generated UI code** | Add a `files:` scope block relaxing type+style rules for that directory |
+| **Library / published package** | Enable the library overlay above |
+| **Application** | Current defaults |
+| **React / Next** | Owned by `setting-up-react-projects`; add `react-hooks`, tune `no-misused-promises` `checksVoidReturn.attributes:false` |
+| **Untyped third-party lib at the edge** | Scope-relax `no-unsafe-*` for the wrapper module, or write a typed wrapper/stub. Never blanket-disable |
+| **Vendored/generated UI code** | Add a `files:` scope relaxing type+style rules for that directory |
 | **CLI entrypoint** | Scope-relax/allow `no-console` in the bin entry |
-| **No React, Node-only app** | Drop DOM lib in `tsconfig.src.json`; use `types: ["node"]`, `lib: ["ESNext"]` |
+| **Node-only app** | In `tsconfig.json`: `types: ["node"]`, `lib: ["ESNext"]` (drop DOM) |
+| **Browser-only app** | In `tsconfig.json`: `types: []`, `lib: ["ESNext", "DOM", "DOM.Iterable"]` |
 
 ### By rule, when it is too loud
 
-- Prefer **per-rule options** over disabling.
-- If still loud, **scope-relax** to a named `files:` block (vendored, boundary).
-- Only then a **targeted** `// eslint-disable-next-line <rule> -- reason`.
-- Never disable a rule for the whole repo.
+Prefer **per-rule options**, then a **named `files:` scope**, then a **targeted**
+`// eslint-disable-next-line <rule> -- reason`. Prefer not to disable a rule for
+the whole repo, but a config-level override is an accepted last-resort escape
+hatch (we do it for `no-confusing-void-expression` ourselves).
 
 Documented options:
 
 | Rule | Lever |
 | --- | --- |
-| `strict-boolean-expressions` | Already nullable-tolerant. If `if (nonNullString)` is unacceptable, set `allowString/Number: true` (still catches nullable) |
-| `explicit-function-return-type` | `allowFunctionsWithoutTypeParameters: false` enforces. Keep `true` only if you want it inert |
+| `strict-boolean-expressions` | Already nullable-tolerant. To allow non-null strings/numbers, set `allowString/Number: true` (nullable cases still caught) |
 | `switch-exhaustiveness-check` | `{ considerDefaultExhaustiveForUnions: true }` |
 | `eqeqeq` | `{ null: 'ignore' }` for the `x == null` idiom |
-| `no-confusing-void-expression` | `ignoreArrowShorthand: true` (already set) |
+| `consistent-type-assertions` | `{ objectLiteralTypeAssertions: 'never' }` for stricter literal casts |
 | `no-deprecated` | Relax to `warn` or scope out when legacy deps flood it |
-| `restrict-template-expressions` | `allowNumber: true` if numbers in templates are desired |
 
 ## Test zone
 
@@ -129,40 +153,57 @@ See the `files:` blocks in `eslint.config.ts`. Key facts:
   `await-thenable`, `consistent-type-imports`, `no-unsafe-call`,
   `no-unsafe-return`.
 - `@vitest/eslint-plugin` (not the stale `eslint-plugin-vitest`).
-- Do **not** use `vitest/globals` (it leaks `describe`/`it` into app source); use
+- Do **not** use `vitest/globals` (leaks `describe`/`it` into app source); use
   explicit `import { describe, it, expect } from 'vitest'`.
 - `@ts-expect-error` in type-level tests is allowed (with a description).
 
 ## tsconfig strategy
 
-- `tsconfig.base.json`: the strict floor, extended by every env.
-- **Single-env project:** one include-all `tsconfig.json`, skip the split.
-- **Multi-env project (recommended default):** solution root
-  (`{ "files": [], "references": [...] }`) plus plain `noEmit`
-  `tsconfig.src/node/test.json`. `projectService: true` discovers them through
-  `references`; unreferenced split configs are invisible to it.
-- **Never** combine include-all with `references` (TS6305/TS6310).
-- Any directory excluded from the lint program must also be ESLint-ignored, and
-  vice versa, or `projectService` emits parse errors.
-- Include `next-env.d.ts` (if present) in every env project, or `process.env`
-  typing diverges.
-- Type gate: `tsc -p <each> --noEmit` (per env). `tsc -b --noEmit` conflicts.
+**Default: a single `tsconfig.json`** (`include: ["**/*.ts", "**/*.tsx"]`,
+exclude generated). Rationale: raw `tsc --noEmit` just works, so nobody (human or
+agent) has to remember `tsc -p tsconfig.src.json`. `projectService: true` picks
+it up with zero root-config noise (measured).
+
+Trade-off: all environments share one `types`/`lib`, so Node and browser globals
+can leak into each other. Narrow per project kind (see adjustment table).
+
+**When to split** (only for genuine multi-runtime repos that want leakage
+enforcement): a solution root `{ "files": [], "references": [...] }` plus plain
+`noEmit` `tsconfig.src/node/test.json`, still `projectService: true`. Never
+combine include-all with `references` (TS6305/TS6310). Unreferenced split configs
+are invisible to `projectService`.
+
+Other rules: any directory excluded from the lint program must also be
+ESLint-ignored and vice versa; include `next-env.d.ts` in every env project if
+present, or `process.env` typing diverges.
+
+## Cross-platform
+
+All project commands are portable (npm/pnpm run through the platform shell; `&&`
+works on Windows). Rules followed in the templates:
+
+- No `export VAR=`, `rm`, `cp`, `mv`, single-quote quoting, `$VAR`, `$(...)`,
+  `sed`/`awk`. Use `cross-env` for env vars, Node `fs` for file ops.
+- Prefer Node scripts over shell for anything non-trivial.
+- `.gitattributes` normalizes LF; Prettier `endOfLine: "lf"`.
+- `jiti` loads the TypeScript ESLint config on all platforms.
 
 ## Performance cadence (important)
 
-Typed linting is linear (~0.37 s per 1k LOC) but **not viable as the per-save
-linter**: `--cache` only helps a zero-change run; one edited file still pays
-~7 s because the TS program is rebuilt. `tsc --watch` is the incremental type
-gate.
+Typed linting is ~0.37 s per 1k LOC and **not viable as the per-save linter**:
+`--cache` only helps a zero-change run; one edited file still pays ~7 s because the
+TS program is rebuilt. `tsc --watch` is the incremental type gate.
 
 | Stage | Run | Budget |
 | --- | --- | --- |
-| Local edit | untyped `eslint --cache` on changed files + `tsc --watch` | < 2 s |
-| Pre-commit | typed `eslint` (projectService) on changed files | ~7 s |
-| CI | full typed `eslint` + `pnpm typecheck` + tests | seconds/minutes |
+| Local edit | `tsc --watch` (incremental type gate) + editor ESLint | < 2 s |
+| Pre-commit | lint-staged (prettier + `eslint --fix`, typed via `projectService`) | ~7 s |
+| CI | full typed `eslint` + `pnpm check` | seconds/minutes |
 
-The ruleset is the same everywhere; only the invocation changes. Typed lint never
-replaces `tsc`; running both per edit is double work.
+The ruleset is the same everywhere; only the invocation changes. The shipped
+`eslint` is always typed (`projectService: true`), so it is ~7 s/edit on a
+40k-LOC repo — run it at commit, not on every save. Typed lint never replaces
+`tsc`; running both per edit is double work.
 
 ## ts-reset
 
@@ -194,10 +235,8 @@ instead of writing a rule.
 
 - `verbatimModuleSyntax` + explicit `.ts` imports + `allowImportingTsExtensions`
   are compatible.
-- `consistent-type-imports --fix` output is not Prettier-clean → run Prettier
-  after `eslint --fix` (`lint:fix` does).
-- Unresolved imports cascade into `no-unsafe-argument`; the resolver config is
-  required, not optional.
+- `consistent-type-imports --fix` output is not Prettier-clean → the hook runs
+  `eslint --fix` then `prettier --write` (`lint:fix` does the same).
 - `no-unnecessary-condition` is **aligned** with `noUncheckedIndexedAccess` (not
   opposed) — keep both.
 - `object` → `Partial<Record<string, unknown>>` (keys are optional), not

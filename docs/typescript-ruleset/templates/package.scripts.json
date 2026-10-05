@@ -1,19 +1,23 @@
 {
-  "_comment": "Merge these into package.json. Verification commands are non-mutating; fixes are explicit.",
+  "_comment": "Merge the scripts and lint-staged keys into package.json. All commands are cross-platform (no POSIX-only shell). Verification commands are non-mutating; fixes are explicit and run in the pre-commit hook. Prettier runs before eslint so organize-imports removes unused imports before no-unused-vars can block the pipeline.",
   "scripts": {
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix && prettier --write .",
-    "typecheck": "tsc -p tsconfig.src.json --noEmit && tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "typecheck:watch": "tsc -p tsconfig.src.json --noEmit --watch",
+    "lint:fix": "prettier --write . && eslint . --fix && prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "typecheck:watch": "tsc --noEmit --watch",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm format && pnpm test",
-    "check:typed": "eslint ."
+    "check": "tsc --noEmit && eslint . && prettier --check . && vitest run",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": ["prettier --write", "eslint --fix", "prettier --write"],
+    "*.{json,md,css,scss,yaml,yml,html}": ["prettier --write"]
   },
   "_cadence": {
-    "local-edit": "eslint --cache <changed files>  +  tsc --watch   (untyped, fast)",
-    "pre-commit": "typed projectService on changed files (~7s for 40k LOC)",
-    "ci": "pnpm check + typed eslint on the full tree"
+    "local-edit": "tsc --watch (type gate) + editor ESLint. Typed eslint is ~7s/edit, so run it at commit, not on every save.",
+    "pre-commit": "lint-staged: prettier (organizes/removes imports) then eslint --fix on staged files; typed via projectService.",
+    "ci": "pnpm check (full typed eslint + tsc + tests)"
   }
 }

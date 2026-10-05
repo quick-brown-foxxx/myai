@@ -1,19 +1,24 @@
 import js from '@eslint/js';
 import vitest from '@vitest/eslint-plugin';
-import { defineConfig } from 'eslint/config';
 import eslintConfigPrettier from 'eslint-config-prettier';
-import importPlugin from 'eslint-plugin-import';
+import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 /**
  * TypeScript strict ruleset — copy into a project and adjust the marked blocks.
  *
+ * Design intent: keep only rules that catch real bugs or real maintenance
+ * problems. Cosmetic/autofixable concerns (import order, unused imports,
+ * formatting) are handled by Prettier + a pre-commit hook, never surfaced to the
+ * developer or agent as errors.
+ *
  * Composition notes:
  * - `defineConfig` (from `eslint/config`), NOT `tseslint.config` (deprecated).
  * - Presets are spread as WHOLE arrays. Never index into them: `configs.strictTypeChecked[1]`
  *   is the eslint-recommended shim, not the rules that justify typed linting.
+ * - `stylisticTypeChecked` is intentionally NOT used (cosmetic rules).
  * - Prettier is assumed present and owns formatting. `eslint-config-prettier` is last.
- * - Typed linting requires `tsconfig` project coverage. See the tsconfig templates.
+ * - Typed linting requires `tsconfig` coverage; see `tsconfig.json`.
  */
 export default defineConfig(
   {
@@ -35,9 +40,8 @@ export default defineConfig(
 
   js.configs.recommended,
 
-  // Correctness + type-aware correctness. Supersets: do not also add recommended/strict.
+  // Correctness + type-aware correctness. Superset: do not also add recommended/strict.
   ...tseslint.configs.strictTypeChecked,
-  ...tseslint.configs.stylisticTypeChecked,
 
   {
     languageOptions: {
@@ -45,35 +49,6 @@ export default defineConfig(
         projectService: true,
         tsconfigRootDir: import.meta.dirname,
       },
-    },
-  },
-
-  // ---------------------------------------------------------------------------
-  // Import hygiene. The resolver is required for subpath exports and extensionless
-  // imports under `moduleResolution: bundler` with no `baseUrl`.
-  // ---------------------------------------------------------------------------
-  {
-    plugins: { import: importPlugin },
-    settings: {
-      'import/parsers': { '@typescript-eslint/parser': ['.ts', '.tsx'] },
-      'import/resolver': { typescript: { alwaysTryTypes: true } },
-    },
-    rules: {
-      'import/no-unresolved': 'error',
-      'import/order': [
-        'error',
-        {
-          'newlines-between': 'always',
-          alphabetize: { order: 'asc', caseInsensitive: true },
-          groups: [
-            'builtin',
-            'external',
-            'internal',
-            ['parent', 'sibling', 'index'],
-            'type',
-          ],
-        },
-      ],
     },
   },
 
@@ -97,12 +72,18 @@ export default defineConfig(
       // Coercion. Use ['error', 'always', { null: 'ignore' }] if `x == null` is wanted.
       eqeqeq: ['error', 'always'],
 
-      // Required by `verbatimModuleSyntax`; no preset provides these.
+      // Required by `verbatimModuleSyntax`; no preset provides these. Functional, not cosmetic.
       '@typescript-eslint/consistent-type-imports': [
         'error',
         { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
+
+      // Only `as`, not angle-bracket assertions.
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'as' },
+      ],
 
       // Union drift. A `default:` does NOT satisfy it; add
       // { considerDefaultExhaustiveForUnions: true } if that is intended.
@@ -122,22 +103,6 @@ export default defineConfig(
         },
       ],
 
-      // Enforced for named/non-generic functions. Do NOT set
-      // allowFunctionsWithoutTypeParameters: true — it makes the rule a no-op.
-      '@typescript-eslint/explicit-function-return-type': [
-        'error',
-        {
-          allowExpressions: true,
-          allowTypedFunctionExpressions: true,
-          allowHigherOrderFunctions: true,
-          allowDirectConstAssertionInArrowFunctions: true,
-          allowConciseArrowFunctionExpressionsStartingWithVoid: true,
-          allowFunctionsWithoutTypeParameters: false,
-          allowedNames: [],
-          allowIIFEs: true,
-        },
-      ],
-
       // `object` says nothing about shape. Partial (not Record) because keys are optional.
       '@typescript-eslint/no-restricted-types': [
         'error',
@@ -154,21 +119,21 @@ export default defineConfig(
 
       'no-console': ['error', { allow: ['warn', 'error'] }],
 
-      '@typescript-eslint/no-confusing-void-expression': [
-        'error',
-        { ignoreArrowShorthand: true },
-      ],
-    },
-  },
+      // Dropped as low-value/high-friction for application code.
+      '@typescript-eslint/no-confusing-void-expression': 'off',
 
-  // ---------------------------------------------------------------------------
-  // Stylistic trim: drop bikeshed, keep the useful consistency rules.
-  // ---------------------------------------------------------------------------
-  {
-    rules: {
-      '@typescript-eslint/array-type': 'off',
-      '@typescript-eslint/consistent-type-definitions': 'off',
-      '@typescript-eslint/no-empty-function': 'off',
+      // Return-type enforcement is OFF for applications (inference is sound and
+      // enforcing it creates high edit volume). Enable for published libraries.
+      // Library overlay:
+      // '@typescript-eslint/explicit-function-return-type': ['error', {
+      //   allowExpressions: true,
+      //   allowTypedFunctionExpressions: true,
+      //   allowHigherOrderFunctions: true,
+      //   allowDirectConstAssertionInArrowFunctions: true,
+      //   allowConciseArrowFunctionExpressionsStartingWithVoid: true,
+      //   allowFunctionsWithoutTypeParameters: false,
+      //   allowIIFEs: true,
+      // }],
     },
   },
 
@@ -193,7 +158,8 @@ export default defineConfig(
     },
   },
 
-  // Vitest plugin. Remove if the project does not use Vitest.
+  // Vitest plugin. If the project does not use Vitest, remove BOTH this block
+  // AND the `import vitest from '@vitest/eslint-plugin';` line above.
   {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/tests/**'],
     plugins: { vitest },

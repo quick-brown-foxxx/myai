@@ -724,6 +724,10 @@ What makes the ruleset adjustable rather than brittle:
 | 14 | Typed-lint cadence | Local = untyped `eslint --cache` + `tsc --watch`; commit = typed on changed files; CI = full typed. E1. |
 | 15 | Import resolver | **Required:** `settings: { 'import/resolver': { typescript: { alwaysTryTypes: true } } }` (E6). |
 
+> **Superseded:** rows #3, #6, and #15 were revised by the post-research
+> ergonomics pass in §13 (return types app-off/library-only; `stylisticTypeChecked`
+> dropped; import plugin removed entirely).
+
 ### 9.2 Still open (before the final artifact)
 
 - **Framework config approach** (React/Next): flat-native vs `FlatCompat` bridge —
@@ -909,14 +913,16 @@ Staged (not yet promoted) under `myai/docs/typescript-ruleset/`:
 docs/typescript-ruleset/
 ├── README.md                       Copy-paste ruleset + adjustment guide
 └── templates/
-    ├── eslint.config.ts            defineConfig; presets + deltas + test zone + resolver
+    ├── eslint.config.ts            defineConfig; strictTypeChecked + deltas + test zone
     ├── tsconfig.base.json          Settled strict base (+ 4 accepted flags)
-    ├── tsconfig.json               Solution root (references)
-    ├── tsconfig.src/node/test.json Per-env configs
+    ├── tsconfig.json               Single include-all project config (default)
     ├── reset.d.ts                  ts-reset safety-only subset
-    ├── .prettierrc                 trailingComma: all
+    ├── .prettierrc                 formatting + organize-imports
     ├── .prettierignore
-    └── package.scripts.json        scripts + local/commit/CI cadence
+    ├── .gitignore
+    ├── .gitattributes              LF normalization (Windows)
+    ├── .husky/pre-commit           lint-staged autofix
+    └── package.scripts.json        scripts + lint-staged + cadence
 ```
 
 **Verified end-to-end (E-verify):** on a fresh Node ESM project the templates
@@ -949,3 +955,26 @@ unpinned install resolves TypeScript 7 / ESLint 10, and typescript-eslint 8
   typescript-eslint 8 refuses TS 7 → pin `typescript@~6.0`, `eslint@^9`; config
   loading needs `jiti`; templates must be Prettier-clean and ship a
   `.prettierignore`.
+
+## 13. Post-research ergonomics revision (agent-friction pass)
+
+After the experiments, a deliberate rebalance toward AI-agent workflow realities.
+The rule of thumb: **anything mechanically autofixable must not reach the agent as
+an error** — it belongs in a pre-commit autofix hook. Applied changes:
+
+| Change | Decision |
+| --- | --- |
+| Import plugin (`eslint-plugin-import` + resolver) | **Dropped entirely.** Sorting is cosmetic; `no-unresolved` is redundant with `tsc` (TS2307) |
+| Import order / unused imports | Moved to `prettier-plugin-organize-imports` in the pre-commit hook |
+| `stylisticTypeChecked` layer | **Dropped** (kept `consistent-type-assertions` only) |
+| `explicit-function-return-type` | **Off for apps**, library overlay only |
+| `no-confusing-void-expression` | **Dropped** |
+| `consistent-type-assertions` | **Kept** |
+| `no-deprecated` | **Kept** |
+| `no-unused-vars` | **Kept in the default check** (not the hook) |
+| `consistent-type-imports` + `no-import-type-side-effects` | **Kept** (functional under `verbatimModuleSyntax`) |
+| tsconfig | **Single include-all `tsconfig.json` by default**; split only for genuine multi-runtime repos (`tsc --noEmit` must just work for agents) |
+| Cross-platform | All scripts/commands must run on Linux/macOS/Windows; `.gitattributes` LF; no POSIX-only shell |
+| Suppression wording | "Prefer not to disable a rule for the whole repo" — whole-repo disable is an accepted last resort |
+
+Staged artifact: `docs/typescript-ruleset/` (README + `templates/`).
