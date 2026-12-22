@@ -29,20 +29,19 @@ engineering-principles
   -> high-level-testing-strategy
   -> architecting-test-infra       (you are here: test infrastructure architecture)
        -> prove infra with one representative test
-       -> test-driven-development  (for automated test implementation)
+       -> write and prove the first automated case
        -> manual-testing           (for runtime/e2e/smoke verification)
-  -> verification-before-completion
+  -> check the actual behavior
 ```
 
 | Situation | Use |
 | --- | --- |
 | Decide cases and proof type | `high-level-testing-strategy` |
 | Design test framework, fixtures, data, isolation, services, preflights | `architecting-test-infra` |
-| Implement automated test cases and code | `test-driven-development` |
+| Prove a new automated regression case | `high-level-testing-strategy` |
 | Verify realistic runtime flows manually | `manual-testing` |
-| Claim setup or tests pass | `verification-before-completion` |
 
-This is usually an orchestrator or architecture-focused subtask, not a simple implementation guide. For complex suites, split infra work into separate tasks before feature test implementation.
+For complex suites, plan infrastructure before writing feature tests.
 
 ---
 
@@ -447,10 +446,8 @@ Keep dependent steps sequential: define framework and state model before paralle
 | Situation | Skill |
 | --- | --- |
 | Need to decide scenarios, proof type, or automation scope first | `high-level-testing-strategy` |
-| Automated tests can be implemented after infra is ready | `test-driven-development` |
 | Runtime/manual proof is the right or complementary path | `manual-testing` |
 | Infra work should be decomposed into implementation tasks | `planning-implementation` |
-| About to claim test infrastructure is ready | `verification-before-completion` |
 | Cross-domain pattern-vs-bare-code rule (three scopes, right-sized engineering, failure modes) | `architecting-changes` (Pattern Awareness section) |
 
 ---
@@ -464,4 +461,4 @@ Keep dependent steps sequential: define framework and state model before paralle
 - Mocks are at justified boundaries.
 - Pattern-sensitive areas (parallel, stateful, auth, external, time, browser, large) have their patterns named, even if not yet implemented.
 - One representative test proves the infra works.
-- Follow-up test implementation routes to `test-driven-development`.
+- Follow-up regression tests use the proof rules in `high-level-testing-strategy`.

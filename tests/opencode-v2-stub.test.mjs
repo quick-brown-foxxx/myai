@@ -46,7 +46,7 @@ const runV2 = async (opencodeV2, cwd, dirs, args) =>
     maxBuffer: 10 * 1024 * 1024,
   }).catch((error) => error);
 
-test('V2 end-to-end: hybrid plugin injects the myai bootstrap through a real CLI', { timeout: 180_000 }, async (t) => {
+test('V2 end-to-end: hybrid plugin injects the myai bootstrap through the default agent', { timeout: 180_000 }, async (t) => {
   const opencodeV2 = await resolveOpenCodeV2Command();
   if (!opencodeV2) return t.skip('set MYAI_OPENCODE_V2_BIN to run the V2 integration test');
 
@@ -59,7 +59,7 @@ test('V2 end-to-end: hybrid plugin injects the myai bootstrap through a real CLI
   await writeGlobalProviderConfig(dirs, stub.url);
 
   await runV2(opencodeV2, repoRoot, dirs, [
-    'run', '--standalone', '--agent', 'orchestrator', '-m', 'stub/gpt-5-stub',
+    'run', '--standalone', '-m', 'stub/gpt-5-stub',
     'Reply with the marker you were given.',
   ]);
 

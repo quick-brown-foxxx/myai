@@ -33,8 +33,7 @@ readable code.
 # Development Principles
 
 Principles that guide architecture, coding, testing, and project setup decisions.
-Agent management, workflow composition, and role rules live outside this skill;
-use `using-my-skills` and the active session instructions for those concerns.
+Use `using-my-skills` for workflow guidance and follow the current session instructions.
 
 ---
 

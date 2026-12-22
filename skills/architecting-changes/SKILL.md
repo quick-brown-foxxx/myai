@@ -25,10 +25,9 @@ the foundation for explicitness, validation, boundaries, testing, and tooling.
 engineering-principles
   -> brainstorming / planning-implementation / unclear implementation task
      -> architecting-changes  (you are here, when boundaries or ownership matter)
-          -> api-design / security-and-hardening / performance-optimization
-          -> documentation-and-adrs       (if decision should be durable)
+          -> api-design / security-and-hardening
           -> planning-implementation      (if work needs decomposition)
-          -> incremental-implementation   (if direction is clear enough to execute)
+          -> implement and verify in slices
 ```
 
 ---
@@ -352,10 +351,8 @@ Use this table to decide whether to stay in this skill or load a deeper one.
 | --- | --- | --- |
 | Public API, protocol, module contract, or component props | `api-design` | — |
 | User input, auth, secrets, PII, files, webhooks, sessions, external services | `security-and-hardening` | — |
-| Performance-sensitive path or suspected performance trade-off | `performance-optimization` | — |
 | CI, quality gates, deployment automation, release pipeline | `ci-cd-and-automation` | — |
-| Production launch, rollout, monitoring, rollback strategy | `shipping-and-launch` | — |
-| ADR-worthy decision or context future agents must preserve | `documentation-and-adrs` | — |
+| Production launch, rollout, monitoring, rollback strategy | `ci-cd-and-automation` | — |
 | Implementation order or task decomposition after architecture direction is clear | `planning-implementation` | — |
 | Pattern-sensitive area (billing, throughput, auth, long-running workflows, integrations) needing named patterns and their boundaries | This skill, with the Pattern Awareness section as the gate | Move to `planning-implementation` after patterns are named |
 | Single-file script, automation, or tiny CLI tool architecture | `writing-scripts` | — |
@@ -425,7 +422,6 @@ Tiny obvious change       -> implement directly
 Small known-code change   -> quick inline plan, then implement
 Moderate multi-file work  -> planning-implementation
 Risky assumption          -> prototype-first or doubt-early
-ADR-worthy decision       -> documentation-and-adrs
 ```
 
 If language-specific routing is needed but no canonical skill exists, record the

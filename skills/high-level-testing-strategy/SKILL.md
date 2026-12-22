@@ -4,7 +4,7 @@ description: >-
   Use when deciding what behavior needs tests, designing test cases, choosing automated
   vs manual verification, reviewing test coverage quality, or planning tests before
   implementation. BDD-first test strategy, behavior scenarios, automation scope,
-  mock boundaries, and routing to TDD, manual testing, or test-infra architecture.
+  mock boundaries, and how to prove a regression test catches the bug.
 license: MIT
 metadata:
   focus: bdd-first-test-strategy
@@ -29,28 +29,19 @@ engineering-principles
   -> high-level-testing-strategy  (you are here)
   -> architecting-test-infra       (if framework/fixtures/state/env are weak)
   -> selected proof type?
-       ├── automated      -> test-driven-development
+       ├── automated      -> write and prove the test
        ├── manual/runtime -> manual-testing
-       └── both           -> test-driven-development -> manual-testing if needed
+       └── both           -> automated checks + manual-testing
   -> planning-implementation       (if strategy must become plan tasks)
-  -> verification-before-completion
+  -> check the actual behavior
 ```
 
 | Situation | Use |
 | --- | --- |
 | Decide what to test, create BDD cases, or review coverage | `high-level-testing-strategy` |
-| Implement automated tests and code changes | `test-driven-development` |
 | Verify real browser/API/CLI/runtime behavior manually | `manual-testing` |
 | Design test framework, fixtures, data builders, isolation, services, preflights | `architecting-test-infra` |
 | Embed testing strategy into implementation tasks | `planning-implementation` |
-| Claim work is passing or complete | `verification-before-completion` |
-
-| Role | Uses |
-| --- | --- |
-| Orchestrator | This skill for test scope, cases, decomposition, and routing. |
-| Test infra architect | `architecting-test-infra` before implementation when setup is weak. |
-| Feature/bug implementer | `test-driven-development` with cases created by this skill. |
-| Runtime verifier | `manual-testing`, often fresh-context for complex flows. |
 
 ---
 
@@ -108,7 +99,7 @@ Choose testing approach: automated / manual / both (preferred)
 Check test infra readiness
       │
       ├── weak/missing -> architecting-test-infra
-      ├── automated    -> test-driven-development
+      ├── automated    -> write and prove the test
       └── runtime      -> manual-testing
 ```
 
@@ -178,6 +169,31 @@ This protects the test purpose even when the framework is not BDD-native.
 | Hard-to-automate infrastructure | Manual smoke/e2e with clear steps and evidence |
 
 Prefer the most realistic proof that is still maintainable. Do not chase unit-test counts if one integration or e2e test proves the actual risk better. Contract-powered servers follow the source of truth chosen via `api-contracts` (an OpenAPI document or a shared runtime-schema package).
+
+---
+
+## Prove the Regression Test
+
+When an automated regression test is practical, run the same case on the old
+code and on the fix. Check that the first run fails on the expected behavior.
+An import error, invalid fixture, or immediate pass gives no regression proof.
+If you cannot run the old code, report the proof you have.
+
+| Case | What it proves |
+| --- | --- |
+| Regression | The old behavior fails and the fix makes the same case pass. |
+| Characterization | An existing behavior stays stable across a risky refactor. The test should pass before the refactor. |
+| Manual reproduction | The original path fails and the fix works at runtime. Use `manual-testing` when automation would give weaker evidence. |
+
+**Example.** A bug allows invoices with impossible dates. A test that passes
+before the fix because its mock rejects every date tells you nothing about the
+app's validation. Run through the real validation boundary. Check that the old
+code accepts the impossible date and that the fix rejects it without saving
+an invoice.
+
+For a complex bug, consider having someone write the reproduction from the
+symptoms and contract without seeing the planned fix. Use a separate agent
+only when delegation is allowed. Check its evidence before relying on it.
 
 ---
 
@@ -281,7 +297,7 @@ Return a compact test strategy:
 - Ready / needs `architecting-test-infra`: ...
 
 ### Next Skill
-- `test-driven-development` / `manual-testing` / `architecting-test-infra`
+- Automated checks / `manual-testing` / `architecting-test-infra`
 ```
 
 ---
@@ -304,9 +320,7 @@ Return a compact test strategy:
 | --- | --- |
 | Chosen strategy should become implementation tasks | `planning-implementation` |
 | Test infrastructure is missing, weak, flaky, or hard to extend | `architecting-test-infra` |
-| Automated behavior or regression tests should be implemented | `test-driven-development` |
 | Runtime/browser/API/CLI proof is needed | `manual-testing` |
-| About to claim tests or work are passing | `verification-before-completion` |
 
 ---
 

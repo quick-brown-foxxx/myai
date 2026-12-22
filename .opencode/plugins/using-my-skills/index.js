@@ -6,7 +6,7 @@
  * the host runtime. Testable logic lives in `core.js`.
  */
 
-import { agentTagPattern, bootstrapOpenTag, getBootstrapContent, hasMachineReadableAgentTag } from './core.js';
+import { bootstrapOpenTag, getBootstrapContent } from './core.js';
 
 const systemText = (part) => (typeof part === 'string' ? part : part?.text);
 
@@ -27,7 +27,7 @@ export const createUsingMySkillsV1 = (input = {}) => {
       bootstrapCache = undefined;
     },
     'experimental.chat.system.transform': async (_input, output) => {
-      if (!Array.isArray(output.system) || !hasMachineReadableAgentTag(output.system)) return;
+      if (!Array.isArray(output.system)) return;
 
       // Match the injected wrapper's opening tag, not the bare `marker`: the
       // literal marker also appears in AGENTS.md prose, which would trip a
@@ -61,9 +61,6 @@ export const setupUsingMySkillsV2 = async (ctx) => {
   await ctx.session.hook('context', (event) => {
     const system = event.system;
     if (!Array.isArray(system)) return;
-
-    const hasTag = system.some((part) => agentTagPattern.test(systemText(part) ?? ''));
-    if (!hasTag) return;
 
     const alreadyInjected = system.some((part) => (systemText(part) ?? '').includes(bootstrapOpenTag));
     if (alreadyInjected) return;

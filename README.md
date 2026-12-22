@@ -89,15 +89,6 @@ TODO
 
 #### Opencode
 
-This repo has OpenCode agents settings in:
-
-```text
-.opencode/opencode.json
-.opencode/agents/orchestrator.md
-.opencode/agents/teamlead.md
-.opencode/agents/teammate.md
-```
-
 Add this to `opencode.json`:
 
 ```jsonc
@@ -202,79 +193,25 @@ Those files help to understand philosophies behind this repo and author's approa
 
 - `skills/README.md` - skill catalog, workflow map, tag policy, and
   compatibility notes.
-- `SKILLS-PHILOSOPHY.md` - how skills, workflows, agent roles, and orchestration
-  layers fit together.
+- `SKILLS-PHILOSOPHY.md` - how skills fit together in workflows.
 - `ENGINEERING-PHILOSOPHY.md` - coding, architecture, testing, tooling, and
   project setup principles. The installable agent-facing copy is
   `skills/engineering-principles/SKILL.md`.
 
 ## Workflows
 
-Workflows are short maps, not mandatory rituals.
-
-```text
-Engineering foundation:
-  engineering-principles -> any coding-related workflow
-
-Planning:
-  idea-sharpening -> brainstorming -> planning-implementation
-
-Testing:
-  high-level-testing-strategy -> architecting-test-infra
-  -> test-driven-development / manual-testing
-  -> verification-before-completion
-
-Implementation verification-fixing:
-  incremental-implementation -> verify -> fix -> verify -> complete
-
-Debugging:
-  systematic-debugging -> bug-root-cause-tracing -> fix at source
-  -> regression proof -> optional layered protection
-
-Review:
-  doing-code-review -> receiving-code-review -> focused fixes
-  -> verification-before-completion
-
-Parallel work:
-  when-and-how-to-run-parallel-agents -> delegated slices
-  -> integration review -> integrated verification
-```
-
-Each workflow exits when evidence is good enough for the claim being made.
-
-## Agent Hierarchy
-
-Two session shapes and hierarchies are supported:
-
-```mermaid
-flowchart TD
-  A[User] --> B{Session scale}
-  B -- big autonomous session --> C[Teamlead]
-  C --> D[Teammates]
-  D --> E[Subagents]
-  C -. small auxiliary tasks .-> E
-  B -- bounded or default session --> F[Orchestrator]
-  F --> E
-```
-
-Role boundaries:
-
-- `Teamlead` owns big goals, sequencing, delegation, trade-offs, integration, and phase transitions. Operates a backlog-driven multi-epic loop with verify-triage-fix chains and periodic analysis Teammates — see `teamlead-coordination`.
-- `Orchestrator` owns one medium task or a bounded set of tasks and talks directly to the user.
-- `Teammate` owns one coherent workflow, subsystem, or implementation slice inside a larger team.
-- `Subagent` owns one bounded task, does not spawn children, and reports evidence, blockers, changes, risks, and next options.
-- If the role is unclear, agent assumes `Orchestrator`.
+- Plan when scope or implementation order is unclear. Use the planning skills as needed.
+- Implement in small slices and check the actual behavior.
+- For bugs, trace the cause and prove the original path works.
+- Review material risks and verify fixes before reporting completion.
 
 ## Philosophy
 
 The skill philosophy is about process discipline:
 
 - Skills are reusable capability modules, not one-off prompt tricks.
-- Workflows compose skills explicitly and stay under role-aware control.
+- Workflows compose skills explicitly and follow the task scope.
 - Ceremony scales with task size, ambiguity, risk, and delegation.
-- Big autonomous sessions use `Teamlead -> Teammates -> Subagents`; smaller sessions use
-  `Orchestrator -> Subagents`.
-- Subagents get bounded jobs; the Teamlead, Orchestrator, or Teammate integrates evidence and trade-offs.
 - Completion claims require fresh evidence.
 
 The engineering philosophy is about software substance:
@@ -292,50 +229,36 @@ The same engineering philosophy is available to installed agents as the
 
 ## Catalog
 
-The repository separates reusable guidance into three skill/workflow layers, with
-one bootstrap layer that teaches agents how to enter them:
+The bootstrap points agents to focused skills and short workflows:
 
 ```mermaid
 flowchart TD
-  B[Bootstrap: using-my-skills] --> S
-  M[Future mega-workflow] --> W[Composable workflows]
+  B[Bootstrap: using-my-skills] --> W[Composable workflows]
   W --> S[Atomic skills]
 
-  M -. out of scope today .-> M1[Long-running autonomous orchestration]
   W --> W1[Short recipes for one coherent step of work such as implementation or research]
   S --> S1[Focused capability loaded for a concrete need]
 ```
 
 | Layer | Purpose | Current status |
 | --- | --- | --- |
-| Bootstrap | Role detection and workflow routing | `using-my-skills` plus Claude/OpenCode injectors |
-| Mega-workflow | Long-running multi-epic autonomy | Not yet ready |
+| Bootstrap | Workflow routing | `using-my-skills` plus Claude/OpenCode injectors |
 | Composable workflows | Explicit recipes made from several skills | Documented below |
 | Atomic skills | Focused task-specific capabilities | Implemented as `skills/*/SKILL.md` |
 
 The important boundary: current skills and workflows do not silently advance a
-session. A human, Teamlead, or Orchestrator decides the next phase.
+session. The user or active agent decides the next phase.
 
 The full canonical map lives in `skills/README.md`. This root catalog is the
 install-oriented summary for quickly choosing a skill set.
 
 ### Bootstrap
 
-Agent will load this at the beginning of the session to understand this skill set and available workflows.
+The Claude and OpenCode adapters can inject the bootstrap at session start.
 
-```mermaid
-flowchart LR
-  A[Session start] --> B[using-my-skills]
-  B --> C[Detect role]
-  C --> D[Route current phase]
-  D --> E[Load focused skill]
-```
-
-| Skill | Primary role | Notes |
-| --- | --- | --- |
-| `using-my-skills` | Bootstrap role detection and workflow routing | Auto-injected by Claude/OpenCode adapters when installed as a plugin |
-
-Should be auto injected via Claude Code/OpenCode plugin
+| Skill | Primary role |
+| --- | --- |
+| `using-my-skills` | Route work to the skills it needs |
 
 ### Core Engineering Principles
 
@@ -362,10 +285,9 @@ Use when the goal is vague, large, visual, or needs design before implementation
 | --- | --- | --- |
 | `idea-sharpening` | Refine vague ideas into sharper concepts | - |
 | `brainstorming` | Turn understood features into technical specs | - |
-| `planning-implementation` | Break specs into ordered, verifiable tasks | - |
+| `planning-implementation` | Plan ordered slices and verify them | - |
 | `architecting-changes` | Decide boundaries, ownership, and routing | May look opinionated! |
 | `visual-mockups` | Explore UI layouts and diagrams visually with the human | - |
-| `documentation-and-adrs` | Preserve durable decisions and agent-facing context | - |
 
 To install:
 
@@ -375,8 +297,7 @@ npx -y skills add quick-brown-foxxx/myai \
   -s 'brainstorming' \
   -s 'planning-implementation' \
   -s 'architecting-changes' \
-  -s 'visual-mockups' \
-  -s 'documentation-and-adrs'
+  -s 'visual-mockups'
 ```
 
 ### Implementation And Verification
@@ -385,36 +306,13 @@ Use after a plan exists or when a bounded implementation slice is ready.
 
 | Skill | Primary role |
 | --- | --- |
-| `incremental-implementation` | Execute thin verified slices |
-| `verification-before-completion` | Require evidence before success claims |
-| `git-workflow` | Manage branches, worktrees, staging, commits, and handoff |
+| `git-worktrees` | Choose worktree locations and keep nested checkouts out of tooling scans |
 
 To install:
 
 ```bash
 npx -y skills add quick-brown-foxxx/myai \
-  -s 'incremental-implementation' \
-  -s 'verification-before-completion' \
-  -s 'git-workflow'
-```
-
-### Agent Orchestration
-
-Use when a task or plan contains independent work that might be delegated safely.
-
-| Skill | Primary role |
-| --- | --- |
-| `teamlead-coordination` | Run a Teamlead-led multi-epic session: backlog, slice contract, verify-triage-fix chains, periodic analysis |
-| `when-and-how-to-run-parallel-agents` | Decide whether work can be parallelized safely |
-| `executing-plans-with-subagents` | Execute written plans through bounded subagent slices |
-
-To install:
-
-```bash
-npx -y skills add quick-brown-foxxx/myai \
-  -s 'teamlead-coordination' \
-  -s 'when-and-how-to-run-parallel-agents' \
-  -s 'executing-plans-with-subagents'
+  -s 'git-worktrees'
 ```
 
 ### Reusable Workflow Helpers
@@ -446,7 +344,6 @@ Use when deciding what behavior needs proof and how to verify it credibly.
 | --- | --- |
 | `high-level-testing-strategy` | Decide what behavior needs proof |
 | `architecting-test-infra` | Design scalable test fixtures and environments |
-| `test-driven-development` | Implement selected automated behavior tests test-first |
 | `manual-testing` | Verify real runtime behavior through browser, API, CLI, or infra |
 
 To install:
@@ -455,7 +352,6 @@ To install:
 npx -y skills add quick-brown-foxxx/myai \
   -s 'high-level-testing-strategy' \
   -s 'architecting-test-infra' \
-  -s 'test-driven-development' \
   -s 'manual-testing'
 ```
 
@@ -467,33 +363,12 @@ runtime bugs.
 | Skill | Primary role |
 | --- | --- |
 | `systematic-debugging` | Reproduce, localize, hypothesize, fix, and verify failures |
-| `bug-root-cause-tracing` | Trace backward through call chains to the original trigger |
-| `bug-protection-multi-layered` | Add layered defenses against recurring bug classes |
 
 To install:
 
 ```bash
 npx -y skills add quick-brown-foxxx/myai \
-  -s 'systematic-debugging' \
-  -s 'bug-root-cause-tracing' \
-  -s 'bug-protection-multi-layered'
-```
-
-### Review And Feedback
-
-Use for PRs, diffs, agent-written code, and review comments.
-
-| Skill | Primary role |
-| --- | --- |
-| `doing-code-review` | Review diffs, PRs, branches, and agent-written code |
-| `receiving-code-review` | Classify and handle review feedback rigorously |
-
-To install:
-
-```bash
-npx -y skills add quick-brown-foxxx/myai \
-  -s 'doing-code-review' \
-  -s 'receiving-code-review'
+  -s 'systematic-debugging'
 ```
 
 ### Domain-Specific Skills
@@ -511,11 +386,8 @@ Use these during larger workflows when the task crosses a domain boundary.
 | `writing-scripts` | Create standalone single-file scripts, automation, and tiny CLI tools for any language or ecosystem |
 | `creating-slides` | Set up an open-slide workspace and hand deck authoring to its auto-installed agent skills |
 | `security-and-hardening` | Harden user input, auth, secrets, files, sessions, and integrations |
-| `performance-optimization` | Measure, identify, fix, and verify performance bottlenecks |
-| `code-simplification` | Refactor for clarity without behavior changes |
 | `ci-cd-and-automation` | Configure CI/CD, quality gates, and deployment automation |
 | `release-automation-small-repos` | Build small release/publishing automation repositories |
-| `shipping-and-launch` | Prepare launches, rollouts, monitoring, and rollback |
 
 To install:
 
@@ -530,11 +402,8 @@ npx -y skills add quick-brown-foxxx/myai \
   -s 'writing-scripts' \
   -s 'creating-slides' \
   -s 'security-and-hardening' \
-  -s 'performance-optimization' \
-  -s 'code-simplification' \
   -s 'ci-cd-and-automation' \
-  -s 'release-automation-small-repos' \
-  -s 'shipping-and-launch'
+  -s 'release-automation-small-repos'
 ```
 
 ### Atomic And Task-Specific Skills
@@ -547,7 +416,6 @@ Use these for focused support tasks that can appear inside larger workflows.
 | `manual-interacting-with-claude-code-via-cli` | Verify Claude Code CLI behavior with real `claude` commands | - |
 | `manual-interacting-with-codex-via-cli` | Verify Codex CLI behavior with real `codex` commands | - |
 | `manual-interacting-with-opencode-via-cli` | Verify OpenCode CLI behavior with real `opencode` commands | - |
-| `upstream-source-research` | Research upstream source code, issues, releases, and history | - |
 | `ai-edge-research` | Research upstream adoption and AI tooling signals in communities | - |
 | `writing-upstream-bug-reports` | Prepare evidence-backed upstream bug reports for maintainers | - |
 
@@ -559,7 +427,6 @@ npx -y skills add quick-brown-foxxx/myai \
   -s 'manual-interacting-with-claude-code-via-cli' \
   -s 'manual-interacting-with-codex-via-cli' \
   -s 'manual-interacting-with-opencode-via-cli' \
-  -s 'upstream-source-research' \
   -s 'ai-edge-research' \
   -s 'writing-upstream-bug-reports'
 ```

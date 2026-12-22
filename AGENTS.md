@@ -11,13 +11,10 @@ For the public overview, install commands, and install-oriented catalog, read
 For canonical skill architecture, workflow composition, stage guidance, tag
 policy, compatibility notes, and the full skill catalog, read @skills/README.md
 
-For the philosophy behind skills, workflows, agent roles, and orchestration
-layers, read @SKILLS-PHILOSOPHY.md
+For the philosophy behind skills and workflows, read @SKILLS-PHILOSOPHY.md
 
 For engineering values used by coding, architecture, testing, and tooling skills,
 read @ENGINEERING-PHILOSOPHY.md.
-
-When touching future autonomous orchestration, read @docs/my-workflow-draft.md.
 
 ## Repository Layout
 
@@ -27,8 +24,7 @@ myai/
 |   |-- README.md            Canonical skill map, catalog, workflows, tags.
 |   |-- AGENTS.md            Router back to the skill map for AGENTS-aware tools.
 |   `-- <skill>/SKILL.md     Canonical skill files, plus optional references/scripts.
-|-- .opencode/opencode.json Canonical minimal OpenCode hierarchy config.
-|-- .opencode/agents/       Canonical OpenCode hierarchy agent prompts.
+|-- .opencode/opencode.json OpenCode project config.
 |-- .opencode/plugins/      Shared plugin implementation (OpenCode + KiloCode).
 |-- .kilo/plugin/           KiloCode canonical plugin entrypoint (re-exports from .opencode/plugins/).
 |-- kilo.json               KiloCode project config (schema-compatible with opencode.json).
@@ -84,7 +80,7 @@ README.md          -> public/install-oriented catalog summary
 skills/using-my-skills/SKILL.md -> bootstrap skill that should list all workflows (but not atomic/independent/self-contained/task-specific skills)
 ```
 
-Current canonical inventory is 46 skills. If that count changes, update the
+Current canonical inventory is 31 skills. If that count changes, update the
 catalogs in the same change.
 
 ## Bootstrap Adapter Rules
@@ -93,8 +89,9 @@ catalogs in the same change.
 session start; they do not install the full skill set.
 
 ```text
-OpenCode hierarchy config -> .opencode/opencode.json and .opencode/agents/
-KiloCode hierarchy config -> kilo.json and .kilo/plugin/index.js (re-exports from .opencode/plugins/)
+OpenCode project config     -> .opencode/opencode.json
+KiloCode project config     -> kilo.json
+KiloCode plugin entrypoint  -> .kilo/plugin/index.js
 OpenCode package entrypoint -> package.json -> .opencode/plugins/index.js (hybrid V1+V2)
 Feature logic               -> .opencode/plugins/<feature>/index.js and core.js
 Claude plugin metadata      -> .claude-plugin/plugin.json and marketplace.json
@@ -118,27 +115,9 @@ When editing bootstrap behavior:
 ## Workflow Control
 
 `skills/README.md` contains workflows and stage maps.
-`skills/using-my-skills/SKILL.md` contains the current role routing: big
-sessions use `Teamlead -> Teammates -> Subagents`; bounded or default sessions
-use `Orchestrator -> Subagents`.
-
-Load the skill that governs the current phase. Do not load the whole catalog up
-front, and do not duplicate the full catalog inside individual skills.
-
-Phase transitions should be explicit:
-
-```text
-human / Teamlead / Orchestrator decides next phase
-        |
-        v
-agent loads the skills needed for that phase
-        |
-        v
-agent reports evidence, blockers, and next options
-```
-
-The future long-running `mega-workflow` is out of scope for current skill edits.
-Keep current work focused on atomic skills and composable short workflows.
+`skills/using-my-skills/SKILL.md` routes the session to relevant skills. Follow
+the user's instructions and host controls for delegation. Load the skills for
+the current phase.
 
 Prefer local canonical skill names from `skills/`.
 
@@ -158,6 +137,10 @@ Before claiming documentation or skill maintenance is complete:
 
 ## Documentation And Text Writing Style
 
-Prefer rich markdown structure with diagrams, maps, compact tables, and short
-sections over long flat tables or deeply nested bullets when writing docs.
-Structure should help both humans and AI agents understand how ideas connect.
+Rich Markdown with plain language is the settled house style for docs and
+skills. Use short sections and prose for rationale, compact tables for choices,
+and maps or diagrams for flows and relationships. Use lists for peer items or
+steps. When simplifying, keep the structure that makes the rule easy to apply.
+
+Follow [Writing Style (Settled)](SKILLS-PHILOSOPHY.md#writing-style-settled)
+for the full rules and examples.

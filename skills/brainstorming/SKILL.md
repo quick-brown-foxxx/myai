@@ -98,11 +98,7 @@ Cover these core areas. In existing projects, compress unchanged sections instea
 
 **Tech Stack:** Key frameworks, languages, dependencies with versions.
 
-**Commands:** Full executable build, test, lint, and dev commands with flags.
-
-**Project Structure:** Where source code lives, where tests go, where docs belong.
-
-**Code Style:** One real code snippet showing your style beats three paragraphs describing it. Include naming conventions and formatting rules.
+**Project Structure High Level:** Where source code lives, where tests go, where docs belong.
 
 **Testing Strategy:** What framework, where tests live, coverage expectations, which test levels for which concerns.
 
@@ -133,14 +129,8 @@ REFRAMED CRITERIA:
 ## Tech Stack
 [Framework, language, key dependencies with versions]
 
-## Commands
-[Build, test, lint, dev — full commands]
-
 ## Project Structure
 [Directory layout with descriptions]
-
-## Code Style
-[Example snippet + key conventions]
 
 ## Testing Strategy
 [Framework, test locations, coverage requirements, test levels]
@@ -206,32 +196,7 @@ After writing the spec, review it before proceeding. How you review depends on s
 - Are there ambiguous requirements that could be interpreted two ways?
 - Are there unrequested features (YAGNI violations)?
 
-**Complex or large spec (multi-component, risky architecture, many dependencies):** Dispatch a fresh subagent to review the spec document independently before proceeding:
-
-```
-You are a spec document reviewer. Verify this spec is complete and ready for planning.
-
-**Spec to review:** [SPEC_FILE_PATH]
-
-## What to Check
-| Category | What to Look For |
-|----------|------------------|
-| Completeness | TODOs, placeholders, "TBD", incomplete sections |
-| Consistency | Internal contradictions, conflicting requirements |
-| Clarity | Requirements ambiguous enough to cause someone to build the wrong thing |
-| Scope | Focused enough for a single plan — not covering multiple independent subsystems |
-| YAGNI | Unrequested features, over-engineering |
-
-## Calibration
-Only flag issues that would cause real problems during implementation planning.
-Minor wording improvements, stylistic preferences, and "sections less detailed than others" are not issues.
-Approve unless there are serious gaps that would lead to a flawed plan.
-
-## Output Format
-**Status:** Approved | Issues Found
-**Issues (if any):** [Section X]: [specific issue] - [why it matters for planning]
-**Recommendations:** [advisory suggestions]
-```
+**Complex or large spec (multi-component, risky architecture, many dependencies):** Dispatch a fresh subagent to review the spec document independently before proceeding.
 
 Fix any issues found. Iterate if the review exposed meaningful problems.
 

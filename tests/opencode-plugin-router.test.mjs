@@ -71,7 +71,7 @@ test('V1 system transform composes both features instead of overwriting', async 
     {},
     { gpt5StyleHelper: { enabled: true } },
   );
-  const output = { system: ['> machine-readable-agent-tag: orchestrator'] };
+  const output = { system: ['Host system prompt.'] };
 
   await hooks['experimental.chat.system.transform'](
     { model: { providerID: 'openai', modelID: 'gpt-5.5' } },
@@ -86,7 +86,7 @@ test('V1 system transform composes both features instead of overwriting', async 
 test('V1 system transform still injects when AGENTS.md prose mentions the marker', async () => {
   /*
   Scenario: Project instructions mention the bootstrap marker literally
-    Given a tagged system prompt that also contains `MYAI_SKILLS_BOOTSTRAP` in prose
+    Given a system prompt that also contains `MYAI_SKILLS_BOOTSTRAP` in prose
     When the V1 system transform runs
     Then the bootstrap is still injected once
     And the guard matches the injected wrapper's opening tag, not the bare marker
@@ -94,7 +94,7 @@ test('V1 system transform still injects when AGENTS.md prose mentions the marker
   const hooks = await plugin.server({ directory: process.cwd() });
   const output = {
     system: [
-      '> machine-readable-agent-tag: orchestrator\n\nAGENTS.md notes: keep the `MYAI_SKILLS_BOOTSTRAP` marker stable.',
+      'Host system prompt.\n\nAGENTS.md notes: keep the `MYAI_SKILLS_BOOTSTRAP` marker stable.',
     ],
   };
 
@@ -107,12 +107,12 @@ test('V1 system transform still injects when AGENTS.md prose mentions the marker
 test('V1 system transform is idempotent across repeated calls', async () => {
   /*
   Scenario: The V1 transform runs more than once for the same prompt build
-    Given a tagged system prompt without the bootstrap
+    Given a system prompt without the bootstrap
     When the V1 system transform runs twice
     Then the bootstrap is injected exactly once
   */
   const hooks = await plugin.server({ directory: process.cwd() });
-  const output = { system: ['> machine-readable-agent-tag: orchestrator'] };
+  const output = { system: ['Host system prompt.'] };
 
   await hooks['experimental.chat.system.transform']({}, output);
   await hooks['experimental.chat.system.transform']({}, output);
@@ -135,7 +135,7 @@ test('setup ignores a V1 input object that has no session domain', async () => {
 test('setup registers V2 context hooks on the session domain', async () => {
   /*
   Scenario: An OpenCode V2 host runs the hybrid setup
-    Given the GPT-5 helper enabled and a tagged agent system prompt
+    Given the GPT-5 helper enabled and a default agent system prompt
     When the registered context hook runs
     Then the bootstrap and the GPT-5 helper are appended as text parts
   */
@@ -148,7 +148,7 @@ test('setup registers V2 context hooks on the session domain', async () => {
   const event = {
     model: { providerID: 'openai', id: 'gpt-5.5' },
     sessionID: 'session',
-    system: [{ type: 'text', text: '> machine-readable-agent-tag: orchestrator' }],
+    system: [{ type: 'text', text: 'Host system prompt.' }],
     messages: [],
   };
 
@@ -162,7 +162,7 @@ test('setup registers V2 context hooks on the session domain', async () => {
 test('V2 context hook still injects when AGENTS.md prose mentions the marker', async () => {
   /*
   Scenario: V2 project instructions mention the bootstrap marker literally
-    Given a tagged system part that also contains `MYAI_SKILLS_BOOTSTRAP` in prose
+    Given a system part that also contains `MYAI_SKILLS_BOOTSTRAP` in prose
     When the V2 context hook runs
     Then the bootstrap is still injected
   */
@@ -173,7 +173,7 @@ test('V2 context hook still injects when AGENTS.md prose mentions the marker', a
     sessionID: 'session',
     system: [{
       type: 'text',
-      text: '> machine-readable-agent-tag: orchestrator\n\nAGENTS.md notes: keep the `MYAI_SKILLS_BOOTSTRAP` marker stable.',
+      text: 'Host system prompt.\n\nAGENTS.md notes: keep the `MYAI_SKILLS_BOOTSTRAP` marker stable.',
     }],
     messages: [],
   };

@@ -1,11 +1,7 @@
 ---
 name: planning-implementation
 description: >-
-  Breaks validated specs into ordered, implementable tasks with explicit acceptance
-  criteria and verification. Use when you have a spec or a task and need to decompose work
-  into concrete steps with dependencies, file paths, and checkpoints. Not for simple
-  single-file changes with obvious scope or specs with sufficient implementation
-  detail built in.
+  Turn a spec into ordered, testable work and execute in verified slices. Use for multi-step changes with dependencies, risks, or checkpoints.
 metadata:
   tags: planning, implementation, verification
 ---
@@ -30,10 +26,6 @@ engineering-principles (for coding-related work)
   -> brainstorming     (if spec or design is needed)
   -> planning-implementation  (you are here)
        -> high-level-testing-strategy       (if proof strategy is unclear)
-       -> when-and-how-to-run-parallel-agents (if work may fan out)
-       -> incremental-implementation        (soft next execution loop)
-       -> executing-plans-with-subagents    (if delegating bounded tasks)
-       -> verification-before-completion    (before completion claims)
 ```
 
 - **Tiny** (typo, single-file fix): skip all and code directly.
@@ -42,7 +34,7 @@ engineering-principles (for coding-related work)
 - **Big** (vague idea and/or big/multi-feature): full pipeline.
 
 Planning commonly recommends implementation workflow next, but the transition is a soft
-handoff. Stop after planning when the human or orchestrator needs to review,
+handoff. Stop after planning when the user needs to review,
 defer, split, or delegate the work.
 
 ## When to Use
@@ -235,9 +227,15 @@ Order tasks so that:
 
 For moderate or larger work, save the plan to `docs/implementation-plans/YYYY-MM-DD-<feature>.md`. For small work, an inline task list is enough. Plans are working artifacts; persist them when they will help coordination, handoff, or later review.
 
-## Parallelization
+## Execute the Plan
 
-When multiple agents or sessions are available:
+- Check the plan against current code before starting each slice. Keep the diff scoped. If a new fact changes the plan's contract or boundaries, revisit that decision before building on it.
+- Start with a working vertical path. Establish a shared contract first if independent consumers would otherwise guess. Prove a risky assumption early with `prototype-first`.
+- Run fast lint, type, or build checks after meaningful edits. Check behavior after each slice and run broader relevant checks once the pieces work together.
+- Reuse evidence while code and relevant state stay unchanged. Rerun after changes or when checking flakiness.
+- Report what works, what proved it, and what is blocked. Use `systematic-debugging` when failures stop making sense.
+
+## Dependencies During Execution
 
 - **Safe to parallelize:** Independent feature slices, tests for already-implemented features, documentation
 - **Must be sequential:** Database migrations, shared state changes, dependency chains
@@ -271,10 +269,6 @@ When multiple agents or sessions are available:
 | Verification strategy, BDD cases, or automated/manual proof is unclear | `high-level-testing-strategy` |
 | Task involves a risky or ambiguous technical assumption | `prototype-first` |
 | Plan or assumptions need adversarial review | `doubt-early` |
-| Plan may be parallelized across independent work domains | `when-and-how-to-run-parallel-agents` |
-| Plan will be delegated to bounded subagents | `executing-plans-with-subagents` |
-| Plan is ready for direct execution | `incremental-implementation` |
-| About to claim the plan or checkpoint is complete | `verification-before-completion` |
 
 ## Review
 
@@ -287,33 +281,8 @@ After writing the plan, review it before proceeding. How you review depends on s
 - Do tasks have exact file paths, not vague locations?
 - Does the plan cover all requirements in the spec?
 
-**Complex or large plan (many tasks, cross-component, risky dependencies):** Dispatch a fresh subagent to review the plan document independently before proceeding:
-
-```
-You are a plan document reviewer. Verify this plan is complete and ready for implementation.
-
-**Plan to review:** [PLAN_FILE_PATH]
-**Spec for reference:** [SPEC_FILE_PATH]
-
-## What to Check
-| Category | What to Look For |
-|----------|------------------|
-| Completeness | TODOs, placeholders, incomplete tasks, missing steps |
-| Spec Alignment | Plan covers spec requirements, no major scope creep |
-| Task Decomposition | Tasks have clear boundaries, steps are actionable |
-| Buildability | Could an engineer follow this plan without getting stuck? |
-
-## Calibration
-Only flag issues that would cause real problems during implementation.
-Minor wording, stylistic preferences, and "nice to have" suggestions are not issues.
-Approve unless there are serious gaps — missing requirements from the spec,
-contradictory steps, placeholder content, or tasks so vague they can't be acted on.
-
-## Output Format
-**Status:** Approved | Issues Found
-**Issues (if any):** [Task X, Step Y]: [specific issue] - [why it matters for implementation]
-**Recommendations:** [advisory suggestions]
-```
+**Complex or risky plan:** Get an independent check when it would help catch
+wrong dependencies, missing acceptance criteria, or gaps in verification.
 
 Fix any issues found. Iterate if the review exposed meaningful problems.
 

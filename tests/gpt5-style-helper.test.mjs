@@ -231,7 +231,7 @@ test('keeps GPT-5 style content separate from the skills bootstrap plugin', asyn
     Then GPT-5 style helper content is not composed into the skills bootstrap
   */
   const plugin = createUsingMySkillsV1();
-  const output = { system: ['> machine-readable-agent-tag: orchestrator'] };
+  const output = { system: ['Host system prompt.'] };
 
   await plugin['experimental.chat.system.transform']({}, output);
 

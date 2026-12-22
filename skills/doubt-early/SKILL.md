@@ -69,37 +69,22 @@ Strip your reasoning. If you hand over conclusions, you'll get back validation o
 
 ### Step 3: DOUBT — Invoke fresh-context reviewer
 
-Use this adversarial prompt:
+Ask for findings that could change the decision. Check both the approach and
+whether it solves the right problem.
 
-```
-Adversarial review. Find what is wrong. Assume the author may be:
-- Solving the right problem incorrectly, OR
-- Solving the wrong problem entirely (XY problem)
+- Surface unstated assumptions, missing constraints, and unexpected inputs.
+- Look for unhandled edge cases, hidden coupling, or shared state.
+- Check whether the approach fixes the cause or works around a symptom.
+- Flag complexity that hides uncertainty, contract violations, and local
+  conventions the change would break.
 
-Check for:
-- Unstated assumptions
-- Edge cases not handled
-- Hidden coupling or shared state
-- Missing constraints that should be clarified first
-- Whether this is the right problem to solve at all
-- Whether the approach is solving symptoms instead of root cause
-- Whether complexity is masking uncertainty
-- Ways the contract could be violated
-- Existing conventions this might break
-- Failure modes under unexpected input
-
-Do NOT validate. Do NOT summarize. Find issues, or state explicitly
-that you cannot find any after thorough examination.
-
-ARTIFACT: <paste artifact>
-CONTRACT: <paste contract>
-```
+Report concrete issues or say when the review turns up none.
 
 **Pass ARTIFACT + CONTRACT only. Do NOT pass the CLAIM.** The reviewer must independently determine whether the artifact satisfies the contract — and whether the contract itself is correct.
 
 ### Step 4: RECONCILE — Classify findings
 
-The reviewer's output is data, not verdict. **You are still the orchestrator.**
+Check the reviewer's findings and decide what to do.
 
 For each finding, classify in this precedence order:
 
@@ -150,7 +135,7 @@ Before relying on a CLI for review, verify it works with a quick test prompt:
 
 ```bash
 # OpenCode (example — skip if you ARE OpenCode)
-opencode run "this is a health check! say hello and exit" --dir $(mktemp -d)
+(cd "$(mktemp -d)" && opencode run "Say hello and exit")
 
 # Codex (skip if you ARE codex)
 codex exec --skip-git-repo-check "this is a health check! say hello and exit" --cd $(mktemp -d)

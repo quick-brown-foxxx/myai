@@ -1,13 +1,6 @@
 {
   "$schema": "https://app.kilo.ai/config.json",
-  "default_agent": "orchestrator",
   "agent": {
-    "build": {
-      "disable": true
-    },
-    "plan": {
-      "disable": true
-    },
     "compaction": {
       "permission": {
         "skill": "deny"

@@ -171,8 +171,8 @@ All entries below are **Planned**. Descriptions are intentionally rough boundari
 | 4 | `setting-up-react-projects` | `coding_rules_ts` | `setting-up-projects` → `setting-up-typescript-projects` | Bootstrap distinct React frontend kinds; compare Next.js, raw React + React Router, and other suitable frameworks; cover React-specific setup and package categories without forcing one approach onto all projects. |
 | 5 | `setting-up-typescript-backends` | `coding_rules_ts` | `setting-up-projects` → `setting-up-backends` → `setting-up-typescript-projects` | Backend bootstrap and framework selection: NestJS default, Hono for edge deployments, Prisma, authentication, shared DTO versus OpenAPI contract selection, and related setup boundaries. |
 | 6 | `building-react-frontends` | `coding_rules_ts` | `architecting-changes` → `architecting-typescript-changes` | Architecture for new React subsystems plus low-level React implementation guidance, state categories and management, component boundaries, and patterns. |
-| 7 | `testing-typescript` | `coding_rules_ts` | `high-level-testing-strategy` → `architecting-test-infra` → `test-driven-development` / `manual-testing` | TS/JS testing patterns, recommended tool categories, test-infrastructure architecture, real service boundaries, and routing to frontend-specific testing. |
-| 8 | `testing-frontends` | `coding_rules_ts` | `high-level-testing-strategy` → `architecting-test-infra` → `testing-typescript` → `test-driven-development` / `manual-testing` | Framework-neutral frontend testing with React-specific sections and Svelte/other applicability: unit, component, realistic UI, executable HTTP test servers, Playwright, and testcontainers when warranted. Explicitly excludes MSW. |
+| 7 | `testing-typescript` | `coding_rules_ts` | `high-level-testing-strategy` → `architecting-test-infra` → automated checks / `manual-testing` | TS/JS testing patterns, recommended tool categories, test-infrastructure architecture, real service boundaries, and routing to frontend-specific testing. |
+| 8 | `testing-frontends` | `coding_rules_ts` | `high-level-testing-strategy` → `architecting-test-infra` → `testing-typescript` → automated checks / `manual-testing` | Framework-neutral frontend testing with React-specific sections and Svelte/other applicability: unit, component, realistic UI, executable HTTP test servers, Playwright, and testcontainers when warranted. Explicitly excludes MSW. |
 | 9 | `building-multi-ui-apps` (generalize and move) | canonical `myai` | `engineering-principles` → `architecting-changes` | Multi-interface application architecture across CLI, GUI, API, automation, and other adapters; retain Python examples and add TS/JS examples. |
 
 ### Rough Dependency Map
@@ -296,7 +296,7 @@ Accepted TS extension decisions govern the ecosystem-specific work after this al
 
 **Status: Planned**
 
-1. Design `testing-typescript` and its routing to canonical `high-level-testing-strategy`, `architecting-test-infra`, `test-driven-development`, and `manual-testing` skills.
+1. Design `testing-typescript` and its routing to canonical `high-level-testing-strategy`, `architecting-test-infra`, and `manual-testing` skills.
 2. Design `testing-frontends` with executable HTTP test servers, realistic UI tests, Playwright, and conditional testcontainers.
 3. Exercise both contract-powered server paths: an OpenAPI-powered server such as Mockoon for OpenAPI contracts, and a TypeScript HTTP server importing the shared DTO package for shared-schema contracts.
 

@@ -1,7 +1,6 @@
 # Skills Philosophy
 
-This document explains how this repository thinks about skills, workflows, agent
-roles, and orchestration. It complements `ENGINEERING-PHILOSOPHY.md` and the
+This document explains how this repository thinks about skills and workflows. It complements `ENGINEERING-PHILOSOPHY.md` and the
 installable `engineering-principles` skill instead of duplicating them.
 
 `ENGINEERING-PHILOSOPHY.md` and `engineering-principles` govern engineering
@@ -17,33 +16,27 @@ Skills are reusable capability modules that can be composed into explicit workfl
 
 ```mermaid
 flowchart TD
-  A[Layer 3: future mega-workflow] --> B[Layer 2: composable workflows]
-  B --> C[Layer 1: atomic skills]
+  B[Composable workflows] --> C[Atomic skills]
 
-  A -. not implemented yet .-> A1[Long-running multi-epic autonomy]
   B --> B1[Planning, testing, implementation, review, release]
   C --> C1[Focused skill loaded for a concrete need]
 ```
 
-The higher the layer, the more explicit the orchestration must be.
-
-## Layer 1: Atomic Skills
+## Atomic Skills
 
 Atomic skills are self-contained capabilities loaded for a specific task,
 domain, decision, or discipline.
 
 Examples:
 
-- `upstream-source-research` for inspecting upstream packages and repositories.
 - `ai-edge-research` for research of AI tools popular among practitioners.
 - `engineering-principles` as the foundation before coding-related work.
 - `how-to-write-skills` for authoring or refining skills.
-- `code-simplification` for behavior-preserving clarity refactors.
 
 Atomic does not mean tiny. It means the skill has one coherent responsibility and
 clear trigger conditions.
 
-## Layer 2: Composable Workflows
+## Composable Workflows
 
 Composable workflows are short, explicit recipes that sequence several skills for
 one coherent unit of work.
@@ -56,36 +49,15 @@ Planning:
 
 Testing:
   high-level-testing-strategy -> architecting-test-infra
-  -> test-driven-development / manual-testing
-  -> verification-before-completion
+  -> prove an automated case / manual-testing
+  -> check behavior evidence
 
 Implementation-verification-fixing loop:
-  incremental-implementation -> verify -> review -> fix -> restart
+  implement a slice -> verify -> review when useful -> fix
 ```
 
 These workflows are session-level compositions. They may be used alone or nested
 inside a larger session, but they should not silently advance themselves.
-
-## Layer 3: Future High-level Autonomous Mega Workflow
-
-The future `mega-workflow` is the command-driven layer for long-running
-autonomous work across multiple features, epics, production feedback loops, and
-fresh review cycles.
-
-That command layer is intentionally out of scope right now.
-
-For now, document it as a boundary:
-
-```text
-mega-workflow
-  owns long-term autonomous orchestration
-  chooses Teamlead -> Teammates -> Subagents for big sessions
-  uses Orchestrator -> Subagents for bounded sessions
-  uses middle-layer workflows internally
-  stays outside current skill implementation
-```
-
-Do not turn current skills into a premature command-driven mega-workflow.
 
 ## Right-Sized Ceremony
 
@@ -102,46 +74,11 @@ Moderate multi-file task
   -> use a normal workflow with checkpoints and intermediate docs
 
 Large ambiguous task
-  -> design, than plan, than delegate, than review, than verify with fresh context
+  -> design, plan, implement, review, and verify
 ```
 
 The goal is not ritual. The goal is to preserve correctness, context, and human
 control at the lowest useful cost.
-
-## Agent Roles
-
-Use roles to preserve context boundaries. `using-my-skills` is the the guide for agent for role detection.
-
-```mermaid
-flowchart TD
-  A[User] --> B{Session scale}
-  B -- big autonomous session --> C[Teamlead]
-  C --> D[Teammates]
-  D --> E[Subagents]
-  C -. small auxiliary tasks .-> E
-  B -- bounded or default session --> F[Orchestrator]
-  F --> E
-  C -. loads .-> TC[teamlead-coordination]
-```
-
-```text
-Teamlead
-  owns big goals, sequencing, delegation, trade-offs, integration, and phase transitions
-
-Orchestrator
-  owns one medium task or bounded task set and talks directly to the user
-
-Teammate
-  owns one coherent workflow, subsystem, or implementation slice inside a larger team
-
-Subagent
-  owns one bounded research, review, verification, or implementation task and does not spawn children
-```
-
-If the current role is unclear, assume `Orchestrator`. Teammates only exist
-inside Teamlead-led big sessions. Subagents cannot spawn their own children and
-should not silently expand scope. The current Teamlead, Orchestrator, or
-Teammate integrates evidence and decides whether to ask for the next phase.
 
 ## Verification Invariant
 
@@ -167,31 +104,73 @@ conditions.
 **Workflow**: An explicit sequence or loop that composes several skills for one
 coherent unit of work.
 
-**Mega-workflow**: Future command-driven long-term autonomous orchestration
-across multiple epics and workflows. Out of scope for current skill
-implementation.
+## Writing Style (Settled)
 
-**Teamlead**: The top-level AI agent for big autonomous sessions. Owns goals,
-sequencing, delegation, trade-offs, integration, and phase transitions.
-Operates a backlog-driven multi-epic loop with verify-triage-fix chains and
-periodic analysis Teammates. The full operating model lives in
-`teamlead-coordination`.
+Use rich Markdown with plain language. The layout should show how ideas relate
+and let readers find a rule, decision, or next step without reading the whole
+file. This is the house style for docs and skills. Keep it when shortening a
+file. A short skill may need just a few paragraphs and one well-chosen example.
 
-**Orchestrator**: The top-level AI agent for one medium task, one question, or a
-bounded set of tasks. Talks directly to the user and can delegate to subagents.
+### Give each form a job
 
-**Teammate**: An agent inside a Teamlead-led session. Owns one coherent
-workflow, subsystem, or implementation slice and may delegate bounded subagents.
+| What the reader needs | Form that fits |
+| --- | --- |
+| Understand the purpose or why a rule exists | A short paragraph under a heading that names the topic. |
+| Find the right action for a situation | A compact table with parallel rows. Keep caveats that need explanation in nearby prose. |
+| See sequence, branches, ownership, or data flow | A small map or diagram. Use a fenced text map for terminal readers, or Mermaid when labels and branches benefit from rendering. |
+| Perform ordered steps or check a short set of independent items | A numbered list for steps, bullets for peers, or checkboxes for a check the reader will actually run. |
+| See how a rule plays out | A concrete example, a short command block, or a before/after pair. |
 
-**Subagent**: A bounded one-shot agent for a small research, implementation,
-review, or verification task. It does not spawn children or decide higher-level
-phase transitions.
+Start with the task and the rule that matters most. Group the rest by decision,
+phase, or boundary. Use **bold** to make a condition or result easy to find and
+`backticks` for literal commands, paths, and names. Keep headings shallow.
+When a list starts to nest, give the branches their own heading, table, or map.
+When table cells grow into paragraphs, move the explanation beside the table.
 
-**Checkpoint**: An intentional pause to inspect evidence, reconcile issues, and
-decide whether to continue.
+### Example: make the policy easy to look up
 
-**Verification-fixing loop**: A repeated cycle of verification, triage, fixing,
-and re-verification until the result converges or the approach is escalated.
+A flat list makes these three environments read like steps to run in order:
 
-**Fresh-context verification**: Independent verification by a new agent/session
-after the main implementation loop.
+> - Fail closed in production.
+> - Fail closed in staging if it shares production services.
+> - Allow shortcuts locally only when they cannot ship.
+
+Give the reader the decision in one place:
+
+| Environment | Default |
+| --- | --- |
+| Production | Fail closed. |
+| Staging connected to production services | Use production safeguards. |
+| Isolated local development | Put shortcuts behind a dev setting that cannot ship. |
+
+Leave the reason or an unusual case in prose. Avoid a table with a single
+meaningful row or a diagram that repeats the paragraph next to it.
+
+### Example: show the workflow and the proof
+
+When the order carries meaning, make it visible:
+
+```text
+Change ready -> run project checks -> build artifact -> verify installed artifact
+                                                          |
+                                                          v
+                                            release only if it works
+```
+
+Add one example that changes how the reader applies the rule. A package that
+builds but fails to install has passed the build step and failed release
+verification. That example explains what the second check proves.
+
+**Wording.** Say “Install the package in a clean environment.” Avoid “Validate
+artifact consumability through target-environment provisioning.” Keep exact
+technical terms where they matter and use ordinary words around them.
+
+Good examples already in the repo:
+
+- [API Contracts](skills/api-contracts/SKILL.md#decision) uses a map for routing, a table for contract ownership, and code for concrete schemas.
+- [Release Automation](skills/release-automation-small-repos/SKILL.md#recommended-repo-shape) uses a directory tree for file ownership and a flow for artifact production.
+- [TypeScript Tooling Baseline](docs/typescript-tooling-baseline.md#evidence-snapshot) puts rationale in sections and comparable results in one table.
+
+When trimming, cut repeated explanations, filler, and generic templates first.
+Keep the forms that convey meaning. Use as much structure as the material
+needs. A paragraph, list, table, or diagram can each be enough on its own.
