@@ -23,7 +23,7 @@ skills/
 |   \-- SKILL.md
 |-- systematic-debugging/
 |   \-- SKILL.md
-|-- verification-before-completion/
+|-- manual-testing/
 |   \-- SKILL.md
 \-- ...
 ```
@@ -35,10 +35,8 @@ into nested category directories unless platform discovery is redesigned first.
 
 ```mermaid
 flowchart TD
-  M[Future mega-workflow] --> W[Composable workflows]
-  W --> S[Atomic skills]
+  W[Composable workflows] --> S[Atomic skills]
 
-  M -. out of scope .-> M1[Long-running multi-epic autonomy]
   W --> W1[Short recipes for one coherent unit of work]
   S --> S1[Focused reusable capability modules]
 ```
@@ -47,7 +45,6 @@ flowchart TD
 | --- | --- | --- |
 | Atomic skills | Focused capabilities loaded for concrete needs | Implemented as `skills/*/SKILL.md` |
 | Composable workflows | Short explicit recipes made from several skills | Documented here and inside some skills |
-| Mega-workflow | Long-running multi-epic autonomous orchestration | Out of scope for now |
 
 ## Skill Relationship Rules
 
@@ -116,13 +113,11 @@ Shared workflow tags:
 | --- | --- | --- |
 | Bootstrap / Routing | `bootstrap` | `using-my-skills` |
 | Planning / Ideation | `planning` | `idea-sharpening`, `brainstorming`, `planning-implementation` |
-| Implementation loop | `implementation` | `incremental-implementation`, `verification-before-completion`, `git-workflow` |
-| Testing | `testing` | `high-level-testing-strategy`, `architecting-test-infra`, `test-driven-development`, `manual-testing` |
-| Debugging / Bug prevention | `debugging` | `systematic-debugging`, `bug-root-cause-tracing`, `bug-protection-multi-layered` |
-| Review / Feedback | `review` | `doing-code-review`, `receiving-code-review`, `verification-before-completion` |
-| Parallel / Subagent work | `orchestration` | `when-and-how-to-run-parallel-agents`, `executing-plans-with-subagents` |
-| Research | `research` | `upstream-source-research`, `ai-edge-research` |
-| Release / Operations | `release` | `ci-cd-and-automation`, `release-automation-small-repos`, `shipping-and-launch` |
+| Implementation loop | `implementation` | `planning-implementation`, `git-worktrees` |
+| Testing | `testing` | `high-level-testing-strategy`, `architecting-test-infra`, `manual-testing` |
+| Debugging / Bug prevention | `debugging` | `systematic-debugging` |
+| Research | `research` | `ai-edge-research` |
+| Release / Operations | `release` | `ci-cd-and-automation`, `release-automation-small-repos` |
 | Project Setup / Bootstrap | `setup` | `setting-up-projects`, `setting-up-backends` |
 
 Common relationship tags:
@@ -139,42 +134,12 @@ The catalog lists every canonical skill once, grouped by its primary role.
 
 ### Bootstrap And Routing
 
-`using-my-skills` is the compact session bootstrap and the source of truth for
-agent role routing. It teaches role detection, right-sized ceremony, workflow
-routing, and the completion-evidence invariant. It intentionally does not
-duplicate the full catalog.
-
-```mermaid
-flowchart TD
-  A[Session starts] --> B[using-my-skills injected or loaded]
-  B --> C[Detect role]
-  C --> D{Session shape}
-  D -- big autonomous session --> E[Teamlead -> Teammates -> Subagents]
-  D -- bounded or default session --> F[Orchestrator -> Subagents]
-  E --> G[Route to the workflow needed now]
-  F --> G
-  G --> H[Load relevant skills]
-```
-
-Role boundaries from `using-my-skills`:
-
-- `Teamlead` owns big multi-step goals, sequencing, delegation, trade-offs, integration, and phase transitions.
-- `Orchestrator` owns one medium task or a bounded set of tasks and talks directly to the user.
-- `Teammate` owns one coherent workflow, subsystem, or implementation slice inside a Teamlead-led session.
-- `Subagent` owns one bounded task, does not spawn children, and reports evidence, blockers, changes, risks, and next options.
-- If the role is unclear, assume `Orchestrator`.
-
-Auto-injection is handled outside the skill file:
-
-```text
-Claude-style agents -> hooks/session-start -> skills/using-my-skills/SKILL.md
-OpenCode            -> .opencode/plugins/index.js -> skills/using-my-skills/SKILL.md
-Plain skill install -> agent loads using-my-skills on demand
-```
-
 | Skill | Primary role | Tags |
 | --- | --- | --- |
-| `using-my-skills` | Bootstrap role detection and route common intents to local workflow skills | bootstrap, orchestration, planning |
+| `using-my-skills` | Route work to the skills it needs | bootstrap, orchestration, planning |
+
+Claude-style hooks and the OpenCode/KiloCode plugin can inject the bootstrap.
+Plain skill installs load it on demand.
 
 ### Core Engineering Principles
 
@@ -188,81 +153,22 @@ the more specific workflow or domain skill for the current phase.
 
 ### Planning And Design
 
-```mermaid
-flowchart LR
-  A[idea-sharpening] --> B[brainstorming]
-  B --> C[planning-implementation]
-  B -. boundaries unclear .-> D[architecting-changes]
-  B -. visual exploration .-> E[visual-mockups]
-  C -. durable decision .-> F[documentation-and-adrs]
-```
-
 | Skill | Primary role | Tags |
 | --- | --- | --- |
 | `idea-sharpening` | Refine vague ideas into sharper concepts | planning, ideation, risk-reduction |
 | `brainstorming` | Turn understood features into technical specs | planning, ideation, design |
-| `planning-implementation` | Break specs into ordered, verifiable tasks | planning, implementation, verification |
+| `planning-implementation` | Plan ordered slices and verify them | planning, implementation, verification |
 | `architecting-changes` | Decide boundaries, ownership, and routing | planning, architecture, boundaries |
 | `visual-mockups` | Explore UI layouts and diagrams visually with the human | planning, design |
-| `documentation-and-adrs` | Preserve durable decisions and agent-facing context | planning, documentation, architecture |
 
 ### Implementation And Verification
 
-```mermaid
-flowchart LR
-  A[clear task or plan] --> B[incremental-implementation]
-  B --> C[verification-before-completion]
-  B -. isolation or handoff .-> D[git-workflow]
-```
+Use `planning-implementation` for verified slices and `git-worktrees` when
+choosing a worktree location or checking its ignore rules.
 
 | Skill | Primary role | Tags |
 | --- | --- | --- |
-| `incremental-implementation` | Execute thin verified slices | implementation, verification, quality |
-| `verification-before-completion` | Require evidence before success claims | implementation, verification, review, quality |
-| `git-workflow` | Manage branches, worktrees, staging, commits, and handoff | implementation, orchestration, quality |
-
-### Agent Orchestration
-
-Use when a Teamlead, Orchestrator, or Teammate has independent work that might
-be delegated safely.
-
-```mermaid
-flowchart TD
-  A[plan or task batch] --> B[when-and-how-to-run-parallel-agents]
-  B --> C{independent?}
-  C -- no --> D[sequence work]
-  C -- yes --> E[executing-plans-with-subagents]
-  E --> F[integrate and verify]
-```
-
-| Skill | Primary role | Tags |
-| --- | --- | --- |
-| `teamlead-coordination` | Run a Teamlead-led multi-epic session with backlog, slice contract, verify-triage-fix chains, and periodic analysis | orchestration, subagents, planning |
-| `when-and-how-to-run-parallel-agents` | Decide whether work can be parallelized safely | orchestration, subagents, planning |
-| `executing-plans-with-subagents` | Execute written plans through bounded subagent slices | orchestration, subagents, implementation |
-
-#### Teamled Operating Model
-
-`teamlead-coordination` is the operating model for a Teamlead-led session. It
-is not a single-task skill; it is a recurring backlog loop. Use it when the
-session is a long autonomous multi-epic effort, not a bounded task.
-
-```mermaid
-flowchart TD
-  S[high-level spec] --> BB[Backlog builder Teammate]
-  BB --> BV[Backlog verifier Teammate]
-  BV --> L[Teamlead locks backlog, picks epic ordering]
-  L --> E[per epic, one at a time]
-  E --> I[Implementer Teammate - slice owner]
-  I --> V1[Verifier-triage-fixer Teammate]
-  V1 --> V2[optional 2nd / 3rd verify pass]
-  V2 --> D{epic solid?}
-  D -- no --> RJ[reject + fresh Implementer with knowledge pass]
-  D -- yes --> A[Analysis Teammate - drift and infra gap check]
-  RJ --> I
-  A --> U[Teamlead updates backlog from analysis]
-  U --> E
-```
+| `git-worktrees` | Choose worktree locations and keep nested checkouts out of tooling scans | implementation, tooling |
 
 ### Reusable Workflow Helpers
 
@@ -276,64 +182,17 @@ when a specific risk or uncertainty appears.
 
 ### Testing
 
-```mermaid
-flowchart TD
-  A[high-level-testing-strategy] --> B{test infrastructure ready?}
-  B -- no --> C[architecting-test-infra]
-  B -- yes --> D{proof type?}
-  C --> D
-  D -- automated --> E[test-driven-development]
-  D -- manual or runtime --> F[manual-testing]
-  D -- both --> E
-  E -. runtime proof needed .-> F
-  E --> G[verification-before-completion]
-  F --> G
-```
-
 | Skill | Primary role | Tags |
 | --- | --- | --- |
 | `high-level-testing-strategy` | Decide what behavior needs proof | testing, planning, verification |
 | `architecting-test-infra` | Design scalable test fixtures and environments | testing, architecture, verification |
-| `test-driven-development` | Implement selected automated behavior tests test-first | testing, implementation, verification |
 | `manual-testing` | Verify real runtime behavior through browser, API, CLI, or infra | testing, verification, operations |
 
 ### Debugging And Bug Prevention
 
-```mermaid
-flowchart TD
-  A[systematic-debugging] --> B{root cause clear?}
-  B -- no or deep call chain --> C[bug-root-cause-tracing]
-  B -- yes --> D[fix at source]
-  C --> D
-  D --> E[prove original symptom]
-  E --> F{recurring or high-risk class?}
-  F -- yes --> G[bug-protection-multi-layered]
-  F -- no --> H[verification-before-completion]
-  G --> H
-```
-
 | Skill | Primary role | Tags |
 | --- | --- | --- |
-| `systematic-debugging` | Reproduce, localize, hypothesize, fix, and verify failures | debugging, root-cause, verification |
-| `bug-root-cause-tracing` | Trace backward through call chains to the original trigger | debugging, root-cause |
-| `bug-protection-multi-layered` | Add layered defenses against recurring bug classes | debugging, hardening, verification |
-
-### Review And Feedback
-
-```mermaid
-flowchart TD
-  A[doing-code-review] --> B{findings?}
-  B -- no --> C[verification-before-completion]
-  B -- yes --> D[receiving-code-review]
-  D --> E[focused fixes or documented pushback]
-  E --> F[focused verification]
-  F --> C
-```
-
-| Skill | Primary role | Tags |
-| --- | --- | --- |
-| `doing-code-review` | Review diffs, PRs, branches, and agent-written code | review, verification, quality |
-| `receiving-code-review` | Classify and handle review feedback rigorously | review, implementation, quality |
+| `systematic-debugging` | Reproduce, trace, fix, and verify failures. Add safeguards where useful. | debugging, root-cause, verification |
 
 ### Domain-Specific Skills
 
@@ -350,11 +209,8 @@ Use these during larger workflows when the task crosses a domain boundary.
 | `writing-scripts` | Create standalone single-file scripts, automation, and tiny CLI tools for any language or ecosystem | domain, scripts, automation |
 | `creating-slides` | Set up an open-slide workspace and hand deck authoring to its auto-installed agent skills | domain, design |
 | `security-and-hardening` | Harden user input, auth, secrets, files, sessions, and integrations | domain, hardening, boundaries |
-| `performance-optimization` | Measure, identify, fix, and verify performance bottlenecks | domain, verification, quality |
-| `code-simplification` | Refactor for clarity without behavior changes | domain, implementation, quality |
 | `ci-cd-and-automation` | Configure CI/CD, quality gates, and deployment automation | domain, automation, release, operations |
 | `release-automation-small-repos` | Build small release/publishing automation repositories | domain, automation, release |
-| `shipping-and-launch` | Prepare launches, rollouts, monitoring, and rollback | domain, release, operations |
 
 ### Other: Atomic / Task-specific
 
@@ -366,197 +222,153 @@ Small focused skills for specific tasks.
 | `manual-interacting-with-claude-code-via-cli` | Verify Claude Code CLI behavior with real `claude` commands | testing, verification, operations |
 | `manual-interacting-with-codex-via-cli` | Verify Codex CLI behavior with real `codex` commands | testing, verification, operations |
 | `manual-interacting-with-opencode-via-cli` | Verify OpenCode CLI behavior with real `opencode` commands | testing, verification, operations |
-| `upstream-source-research` | Research upstream source code, issues, releases, and history | research, upstream |
 | `ai-edge-research` | Research current practitioner adoption and AI tooling signals | research |
 | `writing-upstream-bug-reports` | Prepare evidence-backed upstream bug reports for maintainers | debugging, upstream, documentation |
 
-## Workflow Recipes
+## Workflow Maps
 
-These recipes are references. They do not automatically advance a session. The
-human, Teamlead, or current Orchestrator controls phase transitions.
-
-Soft handoff arrows mean "consider this next if the work calls for it", not
-"load this automatically".
-
-Before entering any coding-related recipe, load `engineering-principles` first.
-It supplies the default engineering standards for planning, implementation,
-debugging, testing, review, CI/CD, release automation, security, performance, and
-project setup. Then load the focused skill for the current phase.
-
-```mermaid
-flowchart TD
-  P[Planning / Ideation] -. soft next .-> I[Implementation Verification-Fixing]
-  P -. proof design .-> T[Testing]
-  I -. often paired .-> T
-  I -. review when warranted .-> R[Review / Feedback]
-  B[Bugfix / Debugging] --> T
-  O[Parallel / Subagent Execution] -. can wrap .-> P
-  O -. can wrap .-> I
-  O -. can wrap .-> R
-```
-
-### Planning / Ideation
-
-Use when the goal is vague, large, or needs design before implementation.
+Start at the decision you need to make. A small, clear change may only need a
+focused edit and check. Use `engineering-principles` for coding work. The user's
+scope controls when to stop, and completion claims need evidence.
 
 ```mermaid
 flowchart LR
-  A[idea-sharpening] --> B[brainstorming]
-  B --> C[planning-implementation]
-  B -. architecture question .-> D[architecting-changes]
-  B -. visual design question .-> E[visual-mockups]
-  C -. proof plan unclear .-> F[high-level-testing-strategy]
-  C -. soft next .-> G[Implementation Verification-Fixing]
+  A[Ideation and planning] -.->|Ready to build| B[Implementation]
+  A -.->|Proof needs design| C[Testing]
+  B -.->|Proof needs design| C
+  B -.->|Unexpected failure| D[Debugging]
+  D -.->|Fix ready to prove| C
+  E[Greenfield setup] -.->|Deployment or publishing in scope| F[CI and releases]
 ```
 
-Exit when the concept, spec, tasks, acceptance criteria, risks, and verification
-steps are clear enough for execution.
+### Ideation, Design, and Planning
 
-Planning commonly recommends the implementation loop as the next phase, but it
-does not require that transition. Planning should also route to testing strategy
-when the plan's proof or verification approach is non-trivial.
+Enter wherever the uncertainty is. The dotted handoffs apply only if that
+question is still open.
 
-### Testing
+```mermaid
+flowchart LR
+  A{What is unclear?}
+  A -->|Problem or outcome| B[idea-sharpening]
+  A -->|Design| C[brainstorming]
+  A -->|Order or dependencies| D[planning-implementation]
+  B -.->|Design still open| C
+  C -.->|Ownership or boundaries| E[architecting-changes]
+  C -.->|Visual choice| F[visual-mockups]
+  C -.->|Slices need ordering| D
+  D -.->|Proof unclear| G[high-level-testing-strategy]
+```
 
-Use when deciding how to prove behavior.
+An idea session can stop once the user, problem, and success criteria are clear.
+A design session can stop once the approach and trade-offs are settled. A plan
+is ready when dependencies, slices, and verification are clear. A plan-only
+request ends with the plan.
+
+### Implementation and Verification
+
+Enter when the change is clear enough to make. Use `planning-implementation`
+for larger work that needs verified slices, and `git-worktrees` when choosing a
+worktree location or checking its ignore rules.
+
+```mermaid
+flowchart LR
+  A[Make a focused change] --> B[Run relevant checks]
+  B --> C[Inspect behavior evidence]
+  B -->|Straightforward failure| A
+  B -.->|Needs investigation| D[systematic-debugging]
+  D -->|Cause established| A
+  C -.->|Proof unclear| E[Testing and runtime proof]
+  C -.->|Risk warrants review| F[Review the change]
+  F -->|Finding needs a fix| A
+  F -->|Satisfied| G[Report evidence and gaps]
+  C -->|Evidence sufficient| G
+```
+
+Stop when the evidence supports the requested outcome or a blocker needs a
+decision. Report gaps that affect what you can claim.
+
+### Testing and Runtime Proof
+
+Enter when deciding what to prove, or when runtime evidence is needed.
+A clear case with a working suite can go straight to an automated check.
 
 ```mermaid
 flowchart TD
-  A[high-level-testing-strategy] --> B{infra ready?}
-  B -- no --> C[architecting-test-infra]
-  B -- yes --> D{proof type?}
+  A[Behavior needs proof] --> B{Case or proof unclear?}
+  B -- Yes --> C[high-level-testing-strategy]
+  B -- No --> D{What proof fits?}
   C --> D
-  D -- automated --> E[test-driven-development]
-  D -- manual/runtime --> F[manual-testing]
-  D -- both --> E
-  E -. runtime proof needed .-> F
-  E --> G[verification-before-completion]
-  F --> G
+  D -- Automated --> E[Write and prove the check]
+  D -- Runtime --> F[manual-testing]
+  E -. Weak fixtures or isolation .-> G[architecting-test-infra]
+  F -. Environment needs reusable setup .-> G
+  G --> D
+  E -. Runtime confirmation needed .-> F
+  E --> H[Check evidence against the claim]
+  F --> H
 ```
 
-Exit when the selected automated or manual checks provide believable evidence for
-the claim. Manual testing can be the primary proof when automation would be fake,
-brittle, or not worth the cost.
+Stop when the evidence covers the behavior at risk. For a regression, check
+that the case catches the original bug when practical. If a check is blocked
+or covers a substitute path, report what remains unproven.
 
-Testing is often paired with implementation, debugging, or release work.
+### Debugging and Escalation
 
-### Implementation Verification-Fixing
-
-Use after a plan exists or a bounded implementation slice begins.
+Enter `systematic-debugging` for unexpected behavior, flaky checks, or recurrent
+failures. A recurring patch location can signal an unclear rule or design problem.
 
 ```mermaid
 flowchart TD
-  A[incremental-implementation] --> B[fast feedback: lint, typecheck, build]
-  B -->|fails| C[fix, escalate, or systematic-debugging]
-  C --> B
-  B -->|passes| D[behavior proof]
-  D -. proof unclear .-> E[Testing]
-  D -->|fails| C
-  D -->|passes| F{review warranted?}
-  F -- yes --> G[doing-code-review]
-  G --> H{findings?}
-  H -- yes --> I[receiving-code-review]
-  I --> A
-  H -- no --> J[verification-before-completion]
-  F -- no --> J
+  A[systematic-debugging] --> B[Reproduce and trace the failure]
+  B -->|Cause established| C[Fix at the source]
+  C --> D[Prove the original path]
+  D -.->|Proof unclear| E[Testing and runtime proof]
+  B -.->|Fixes keep returning| F[Compare incidents and earlier fixes]
+  F -->|Rule, evidence, or design needs a decision| G[Escalate with evidence]
+  F -->|Cause established| C
 ```
 
-Exit when verification converges and remaining risks are explicit.
+Stop when the original path has been verified, or hand back the evidence and
+the decision needed before another patch.
 
-This workflow is a loop:
-
-```text
-implement -> verify -> fix
-               ^        |
-               ----------
-```
-
-It often pairs with Testing when behavior proof needs design.
-
-### Bugfix / Debugging
-
-Use for unexpected behavior, test failures, CI failures, flaky behavior, and
-runtime bugs.
+### Greenfield Setup
 
 ```mermaid
-flowchart TD
-  A[systematic-debugging] --> B[reproduce and localize]
-  B --> C{root cause obvious?}
-  C -- no or deep call chain --> D[bug-root-cause-tracing]
-  C -- yes --> E[fix at source]
-  D --> E
-  E --> F{best proof?}
-  F -- unclear --> G[high-level-testing-strategy]
-  F -- automated regression --> H[test-driven-development]
-  F -- manual/runtime --> I[manual-testing]
-  G --> M{selected proof type?}
-  M -- automated --> H
-  M -- manual/runtime --> I
-  M -- both --> H
-  H -. runtime proof needed .-> I
-  H --> J{recurring or high-risk class?}
-  I --> J
-  J -- yes --> K[bug-protection-multi-layered]
-  J -- no --> L[verification-before-completion]
-  K --> L
+flowchart LR
+  A{What needs setup?}
+  A -->|Project shape and tools| B[setting-up-projects]
+  A -->|Backend skeleton and wiring| C[setting-up-backends]
+  B -.->|Project includes a backend| C
+  C -.->|Service ownership| D[building-backends]
+  C -.->|Wire contract| E[api-contracts]
+  B --> F[Verify the requested skeleton]
+  C --> F
 ```
 
-Exit when root cause is fixed, the original symptom is proven, and regression
-risk is handled at the right level.
+Enter for a new project or service, or when one of these setup decisions is
+explicitly in scope. Stop when the requested skeleton starts and its relevant
+baseline checks work.
 
-### Review / Feedback
-
-Use for PRs, diffs, agent-written code, or review comments.
+### CI, Deployment, and Releases
 
 ```mermaid
-flowchart TD
-  A[doing-code-review] --> B{findings?}
-  B -- no --> C[verification-before-completion]
-  B -- yes --> D[receiving-code-review]
-  D --> E[focused fixes or documented pushback]
-  E --> F[focused verification]
-  F --> G{non-trivial changes?}
-  G -- yes --> A
-  G -- no --> C
+flowchart LR
+  A{What is changing?}
+  A -->|Gates or rollout| B[ci-cd-and-automation]
+  A -->|Sync, package, tag, or publish| C[release-automation-small-repos]
+  B --> D[Run affected gates]
+  D -.->|Deployment in scope| E[Check the deployed path]
+  C --> F[Install or smoke-test the artifact]
+  F -.->|Publication in scope| G[Check the pipeline or publish result]
 ```
 
-Exit when findings are fixed, rejected with evidence, or documented as accepted
-trade-offs.
+Start with the part the task changes. Stop when the pipeline or artifact
+evidence supports the requested claim. State which stages could not be exercised.
 
-This workflow is often nested inside implementation, subagent integration, or PR
-work.
+### Helpers at Any Phase
 
-### Parallel / Subagent Execution
-
-Use when a plan contains independent work domains.
-
-```mermaid
-flowchart TD
-  A[planning-implementation or clear task batch] --> B[when-and-how-to-run-parallel-agents]
-  B --> C{independent?}
-  C -- no --> D[sequence work]
-  C -- yes --> E[executing-plans-with-subagents]
-  E --> F[inspect reports and changed files]
-  F --> G[check overlap, conflicts, late dependencies]
-  G --> H[doing-code-review when warranted]
-  H --> I{findings?}
-  I -- yes --> J[receiving-code-review]
-  J --> F
-  I -- no --> K[integrated verification]
-  K --> L[verification-before-completion]
-```
-
-Exit when agent outputs are integrated, conflicts are reconciled, and integrated
-verification passes.
-
-This workflow can wrap other workflows during planning, implementation,
-verification, review, or release work. It does not replace the current
-Teamlead, Orchestrator, or Teammate responsibility to inspect evidence.
-
-For the full Teamlead operating model (backlog, slice contract, verify-triage-fix
-chains, periodic analysis) see `teamlead-coordination`. This recipe is for the
-*inside* of a slice or for Orchestrator-and-subagents sessions, not for the
-Teamlead dispatching Teammates across epics.
+- Use `prototype-first` when a risky assumption needs an experiment.
+- Use `doubt-early` when a decision needs independent challenge.
 
 ## Compatibility Notes
 
