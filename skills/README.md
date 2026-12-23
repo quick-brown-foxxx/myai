@@ -377,7 +377,7 @@ Current assumptions:
 - `skills/` is the canonical source.
 - This README names canonical skills only.
 - `hooks/session-start` injects `using-my-skills` for Claude-style plugin sessions.
-- `.opencode/plugins/index.js` is the hybrid OpenCode/KiloCode plugin
+- `.opencode/plugins/index.js` is the shared OpenCode and Kilo V2 plugin
   entrypoint. It only injects `using-my-skills` for plugin sessions. It does not
   install skills.
 

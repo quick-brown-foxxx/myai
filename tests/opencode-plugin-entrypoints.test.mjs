@@ -1,20 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('root plugin exposes one hybrid default export for V1 and V2', async () => {
+test('root plugin exposes one V2 default export', async () => {
   /*
-  Scenario: The packaged root entrypoint serves both OpenCode runtimes
+  Scenario: The packaged root entrypoint serves the V2 runtimes
     Given the root plugin module
     When a host imports it
     Then it exposes exactly one default export
-    And that export carries an id, a V2 setup function, and a V1 server function
+    And that export carries an id and a setup function
   */
   const module = await import('../.opencode/plugins/index.js');
 
   assert.deepEqual(Object.keys(module), ['default']);
   assert.equal(typeof module.default.id, 'string');
   assert.equal(typeof module.default.setup, 'function');
-  assert.equal(typeof module.default.server, 'function');
+  assert.equal('server' in module.default, false);
 });
 
 test('feature modules are implementation only, not plugin entrypoints', async () => {

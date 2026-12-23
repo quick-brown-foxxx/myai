@@ -22,119 +22,32 @@ const makeV2Context = (options = {}) => {
   };
 };
 
-test('server returns V1 hooks and enables using-my-skills by default', async () => {
-  /*
-  Scenario: A V1 host calls the hybrid plugin's server hook
-    Given the default plugin options
-    When server builds the V1 hook bag
-    Then the config and system transforms are present
-    And the GPT-5 message transform is absent because it is opt-in
-  */
-  const hooks = await plugin.server({ directory: process.cwd() });
+test('setup enables only the bootstrap by default and respects feature options', async () => {
+  const defaults = makeV2Context();
+  await plugin.setup(defaults);
+  const event = { system: [], model: { id: 'gpt-5.5' } };
+  for (const hook of defaults.hooks.get('context')) hook(event);
+  assert.equal(event.system.length, 1);
+  assert.match(event.system[0].text, /MYAI_SKILLS_BOOTSTRAP/);
 
-  assert.equal(typeof hooks.config, 'function');
-  assert.equal(typeof hooks['experimental.chat.system.transform'], 'function');
-  assert.equal(hooks['experimental.chat.messages.transform'], undefined);
-});
+  const onlyStyle = makeV2Context({
+    usingMySkills: { enabled: false },
+    gpt5StyleHelper: { enabled: true },
+  });
+  await plugin.setup(onlyStyle);
+  const styleEvent = { system: [], model: { id: 'gpt-5.5' } };
+  for (const hook of onlyStyle.hooks.get('context')) hook(styleEvent);
+  assert.equal(styleEvent.system.length, 1);
+  assert.match(styleEvent.system[0].text, /MYAI_GPT5_STYLE_HELPER/);
 
-test('server routes feature options for V1', async () => {
-  /*
-  Scenario: A V1 host disables one feature and enables the other
-    Given using-my-skills disabled and GPT-5 helper enabled
-    When server builds the V1 hook bag
-    Then only the GPT-5 transforms are present
-  */
-  const hooks = await plugin.server(
-    { directory: process.cwd() },
-    { usingMySkills: { enabled: false }, gpt5StyleHelper: { enabled: true } },
-  );
-
-  assert.equal(hooks.config, undefined);
-  assert.equal(typeof hooks['experimental.chat.system.transform'], 'function');
-  assert.equal(typeof hooks['experimental.chat.messages.transform'], 'function');
-
-  const bothDisabled = await plugin.server(
-    {},
-    { usingMySkills: { enabled: false }, gpt5StyleHelper: { enabled: false } },
-  );
-  assert.deepEqual(bothDisabled, {});
-});
-
-test('V1 system transform composes both features instead of overwriting', async () => {
-  /*
-  Scenario: Both features need the V1 system transform
-    Given using-my-skills and GPT-5 helper are both enabled
-    When the system transform runs
-    Then both the bootstrap and the GPT-5 helper reach the system prompt
-  */
-  const hooks = await plugin.server(
-    {},
-    { gpt5StyleHelper: { enabled: true } },
-  );
-  const output = { system: ['Host system prompt.'] };
-
-  await hooks['experimental.chat.system.transform'](
-    { model: { providerID: 'openai', modelID: 'gpt-5.5' } },
-    output,
-  );
-
-  assert.equal(output.system.length, 3);
-  assert.match(output.system[1], /You have the myai skill set\./);
-  assert.match(output.system[2], /MYAI_GPT5_STYLE_HELPER/);
-});
-
-test('V1 system transform still injects when AGENTS.md prose mentions the marker', async () => {
-  /*
-  Scenario: Project instructions mention the bootstrap marker literally
-    Given a system prompt that also contains `MYAI_SKILLS_BOOTSTRAP` in prose
-    When the V1 system transform runs
-    Then the bootstrap is still injected once
-    And the guard matches the injected wrapper's opening tag, not the bare marker
-  */
-  const hooks = await plugin.server({ directory: process.cwd() });
-  const output = {
-    system: [
-      'Host system prompt.\n\nAGENTS.md notes: keep the `MYAI_SKILLS_BOOTSTRAP` marker stable.',
-    ],
-  };
-
-  await hooks['experimental.chat.system.transform']({}, output);
-
-  assert.equal(output.system.length, 2);
-  assert.match(output.system[1], /You have the myai skill set\./);
-});
-
-test('V1 system transform is idempotent across repeated calls', async () => {
-  /*
-  Scenario: The V1 transform runs more than once for the same prompt build
-    Given a system prompt without the bootstrap
-    When the V1 system transform runs twice
-    Then the bootstrap is injected exactly once
-  */
-  const hooks = await plugin.server({ directory: process.cwd() });
-  const output = { system: ['Host system prompt.'] };
-
-  await hooks['experimental.chat.system.transform']({}, output);
-  await hooks['experimental.chat.system.transform']({}, output);
-
-  assert.equal(output.system.length, 2);
-  assert.match(output.system[1], /You have the myai skill set\./);
-});
-
-test('setup ignores a V1 input object that has no session domain', async () => {
-  /*
-  Scenario: A V1 host also invokes setup with the V1 input shape
-    Given a context that has no V2 session hook
-    When setup runs
-    Then it returns without throwing and registers nothing
-  */
-  await assert.doesNotReject(plugin.setup({ directory: process.cwd(), client: {} }));
-  await assert.doesNotReject(plugin.setup(undefined));
+  const disabled = makeV2Context({ usingMySkills: { enabled: false } });
+  await plugin.setup(disabled);
+  assert.equal(disabled.hooks.size, 0);
 });
 
 test('setup registers V2 context hooks on the session domain', async () => {
   /*
-  Scenario: An OpenCode V2 host runs the hybrid setup
+  Scenario: An OpenCode V2 host runs setup
     Given the GPT-5 helper enabled and a default agent system prompt
     When the registered context hook runs
     Then the bootstrap and the GPT-5 helper are appended as text parts
@@ -178,13 +91,16 @@ test('V2 context hook still injects when AGENTS.md prose mentions the marker', a
     messages: [],
   };
 
-  for (const hook of contextHooks) hook(event);
+  for (const hook of contextHooks) {
+    hook(event);
+    hook(event);
+  }
 
   assert.equal(event.system.length, 2);
   assert.match(event.system[1].text, /You have the myai skill set\./);
 });
 
-test('package exports point root to the hybrid entrypoint only', async () => {
+test('package exports point root to the V2 entrypoint only', async () => {
   const packageJson = await import('../package.json', { with: { type: 'json' } });
 
   assert.equal(packageJson.default.main, '.opencode/plugins/index.js');

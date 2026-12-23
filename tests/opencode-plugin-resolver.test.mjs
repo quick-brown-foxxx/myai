@@ -37,7 +37,6 @@ test('resolver prefers OPENCODE_CONFIG_DIR skill over bundled fallback and logs 
       OPENCODE_CONFIG_DIR: configDir,
       [debugEnvVar]: '1',
     },
-    config: {},
     logger: (line) => logs.push(line),
   });
 
@@ -45,45 +44,6 @@ test('resolver prefers OPENCODE_CONFIG_DIR skill over bundled fallback and logs 
   assert.match(resolved?.content ?? '', /CONFIG_DIR_MARKER/);
   assert.ok(logs.some((line) => line.includes('selected') && line.includes(installed)));
   assert.ok(!logs.some((line) => line.includes('CONFIG_DIR_MARKER')));
-});
-
-test('resolver lets configured skills.paths override config-dir skills and resolves relative paths from cwd', async (t) => {
-  /*
-  Scenario: A config-provided skills.paths directory contains using-my-skills
-    Given OPENCODE_CONFIG_DIR contains one using-my-skills skill
-    And the merged OpenCode config has a relative skills.paths entry with another using-my-skills skill
-    When the bootstrap resolver runs from the project directory
-    Then the skills.paths skill wins because OpenCode scans configured skill paths after config dirs
-  */
-  const root = await makeTempRoot(t);
-  const project = path.join(root, 'project');
-  const bundled = path.join(root, 'package', 'skills', 'using-my-skills', 'SKILL.md');
-  const configDirSkill = path.join(root, 'opencode-config', 'skills', 'using-my-skills', 'SKILL.md');
-  const configuredPathSkill = path.join(project, 'custom-skills', 'team', 'using-my-skills', 'SKILL.md');
-
-  await fs.promises.mkdir(project, { recursive: true });
-  await writeSkill(bundled, 'BUNDLED_MARKER');
-  await writeSkill(configDirSkill, 'CONFIG_DIR_MARKER');
-  await writeSkill(configuredPathSkill, 'SKILLS_PATH_MARKER');
-
-  const resolved = resolveBootstrapSkill({
-    cwd: project,
-    worktree: project,
-    bundledSkillPath: bundled,
-    env: {
-      HOME: path.join(root, 'home'),
-      XDG_CONFIG_HOME: path.join(root, 'xdg-config'),
-      OPENCODE_CONFIG_DIR: path.join(root, 'opencode-config'),
-    },
-    config: {
-      skills: {
-        paths: ['custom-skills'],
-      },
-    },
-  });
-
-  assert.equal(resolved?.path, configuredPathSkill);
-  assert.match(resolved?.content ?? '', /SKILLS_PATH_MARKER/);
 });
 
 test('resolver honors external and project-config disable flags', async (t) => {
@@ -114,7 +74,6 @@ test('resolver honors external and project-config disable flags', async (t) => {
       OPENCODE_DISABLE_PROJECT_CONFIG: '1',
       OPENCODE_DISABLE_EXTERNAL_SKILLS: '1',
     },
-    config: {},
   });
 
   assert.equal(resolved?.path, bundled);
@@ -137,7 +96,6 @@ test('resolver default bundled path follows the moved using-my-skills plugin dir
       OPENCODE_DISABLE_PROJECT_CONFIG: '1',
       OPENCODE_DISABLE_EXTERNAL_SKILLS: '1',
     },
-    config: {},
   });
 
   assert.ok(resolved?.path.endsWith(path.join('skills', 'using-my-skills', 'SKILL.md')));

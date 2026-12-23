@@ -99,10 +99,6 @@ const homeDir = (env) => env?.OPENCODE_TEST_HOME || env?.HOME || os.homedir();
 
 const xdgConfigHome = (env) => env?.XDG_CONFIG_HOME || path.join(homeDir(env), '.config');
 
-const resolveTilde = (inputPath, env) => (
-  inputPath.startsWith('~/') ? path.join(homeDir(env), inputPath.slice(2)) : inputPath
-);
-
 const ancestorDirs = (start, stop) => {
   const result = [];
   let current = path.resolve(start || process.cwd());
@@ -130,7 +126,7 @@ const addScanned = (candidates, seen, source, root) => {
   for (const filePath of scanSkillFiles(root)) addCandidate(candidates, seen, source, filePath);
 };
 
-const collectCandidates = ({ cwd, worktree, env, config, fallbackPath }) => {
+const collectCandidates = ({ cwd, worktree, env, fallbackPath }) => {
   const candidates = [];
   const seen = new Set();
   const baseDir = path.resolve(cwd || process.cwd());
@@ -164,13 +160,6 @@ const collectCandidates = ({ cwd, worktree, env, config, fallbackPath }) => {
     addScanned(candidates, seen, `config:${dir}`, path.join(dir, 'skills'));
   }
 
-  for (const item of config?.skills?.paths ?? []) {
-    if (typeof item !== 'string') continue;
-    const expanded = resolveTilde(item, env);
-    const root = path.isAbsolute(expanded) ? expanded : path.join(baseDir, expanded);
-    addScanned(candidates, seen, `skills.paths:${item}`, root);
-  }
-
   return candidates;
 };
 
@@ -181,7 +170,6 @@ export const resolveBootstrapSkill = (options = {}) => {
     cwd: options.cwd,
     worktree: options.worktree,
     env,
-    config: options.config ?? {},
     fallbackPath: options.bundledSkillPath ?? bundledSkillPath,
   });
 

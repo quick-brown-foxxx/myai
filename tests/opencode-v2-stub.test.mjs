@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -6,104 +6,89 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  isolatedEnv,
   makeIsolatedDirs,
-  resolveOpenCodeV2Command,
+  packAndInstallPlugin,
+  resolveRuntime,
   spawnCollect,
+  writeInstalledBootstrapSkill,
 } from './opencode-smoke-helpers.mjs';
 import { startStubProvider } from './opencode-stub-server.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 
-const makeV2Env = (dirs) => ({
-  PATH: process.env.PATH,
-  HOME: dirs.home,
-  XDG_CONFIG_HOME: dirs.xdgConfig,
-  XDG_DATA_HOME: dirs.data,
-  XDG_STATE_HOME: dirs.state,
-  XDG_CACHE_HOME: dirs.cache,
-});
+async function setup(t, envVar, names, expectedVersion) {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'myai-plugin-smoke-'));
+  t.after(() => fs.rm(tempDir, { recursive: true, force: true }));
+  const dirs = await makeIsolatedDirs(tempDir);
+  const runtime = await resolveRuntime(dirs, envVar, names, expectedVersion);
+  if (!runtime) {
+    t.skip(`No compatible CLI found. Set ${envVar} to its executable.`);
+    return null;
+  }
 
-const writeGlobalProviderConfig = async (dirs, baseURL) => {
-  const configPath = path.join(dirs.xdgConfig, 'opencode', 'opencode.json');
-  await fs.promises.mkdir(path.dirname(configPath), { recursive: true });
-  await fs.promises.writeFile(configPath, JSON.stringify({
-    $schema: 'https://opencode.ai/config.json',
+  t.diagnostic(`${runtime.command}: ${runtime.version}`);
+  const stub = await startStubProvider();
+  t.after(() => stub.close());
+
+  const config = {
     providers: {
       stub: {
         package: '@opencode/ai/providers/openai-compatible',
-        settings: { baseURL, apiKey: 'stub' },
+        settings: { baseURL: stub.url, apiKey: 'stub' },
         models: { 'gpt-5-stub': {} },
       },
     },
-  }, null, 2), 'utf8');
-};
+  };
+  return { tempDir, dirs, runtime, stub, config };
+}
 
-const runV2 = async (opencodeV2, cwd, dirs, args) =>
-  spawnCollect(opencodeV2, args, {
-    env: makeV2Env(dirs),
-    cwd,
-    timeout: 120_000,
-    maxBuffer: 10 * 1024 * 1024,
-  }).catch((error) => error);
+async function run({ dirs, runtime }, cwd, env = isolatedEnv(dirs)) {
+  await spawnCollect(runtime.command, [
+    'run', '--standalone', '-m', 'stub/gpt-5-stub', 'Reply with a short greeting.',
+  ], { env, cwd, timeout: 20_000, maxBuffer: 1024 * 1024 });
+}
 
-test('V2 end-to-end: hybrid plugin injects the myai bootstrap through the default agent', { timeout: 180_000 }, async (t) => {
-  const opencodeV2 = await resolveOpenCodeV2Command();
-  if (!opencodeV2) return t.skip('set MYAI_OPENCODE_V2_BIN to run the V2 integration test');
+test('OpenCode V2 loads the packed plugin and sends both features to a local provider', { timeout: 90_000 }, async (t) => {
+  const fixture = await setup(t, 'MYAI_OPENCODE_V2_BIN', ['opencode-v2', 'opencode2', 'opencode'], /(?:^|\s)v?2\./);
+  if (!fixture) return;
 
-  const stub = await startStubProvider();
-  t.after(() => stub.close());
+  const { tempDir, dirs, config, stub } = fixture;
+  const installed = await packAndInstallPlugin(repoRoot, tempDir);
+  const proofToken = 'MYAI_RESOLVED_CONFIG_DIR_SKILL';
+  await writeInstalledBootstrapSkill(dirs.opencodeConfig, proofToken);
+  assert.ok(installed.packedFiles.includes('skills/using-my-skills/SKILL.md'));
 
-  const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'myai-v2-bootstrap-'));
-  t.after(() => fs.promises.rm(tempDir, { recursive: true, force: true }));
-  const dirs = await makeIsolatedDirs(tempDir);
-  await writeGlobalProviderConfig(dirs, stub.url);
+  config.plugins = [{
+    package: pathToFileURL(installed.packageDir).href,
+    options: { usingMySkills: { enabled: true }, gpt5StyleHelper: { enabled: true } },
+  }];
+  await fs.writeFile(path.join(dirs.project, 'opencode.json'), JSON.stringify(config));
+  await run(fixture, dirs.project, {
+    ...isolatedEnv(dirs),
+    OPENCODE_CONFIG_DIR: dirs.opencodeConfig,
+  });
 
-  await runV2(opencodeV2, repoRoot, dirs, [
-    'run', '--standalone', '-m', 'stub/gpt-5-stub',
-    'Reply with the marker you were given.',
-  ]);
-
-  assert.match(
-    stub.requestText(),
-    /You have the myai skill set\./,
-    'the provider request must contain the injected bootstrap',
-  );
+  assert.ok(stub.requests.some((request) => {
+    const prompt = JSON.stringify(request.messages?.filter((message) => message.role === 'system') ?? []);
+    return ['MYAI_SKILLS_BOOTSTRAP', proofToken, 'MYAI_GPT5_STYLE_HELPER'].every((marker) => prompt.includes(marker));
+  }), 'one system prompt must contain the selected bootstrap and the style helper');
 });
 
-test('V2 end-to-end: hybrid plugin injects the GPT-5 style helper through a real CLI', { timeout: 180_000 }, async (t) => {
-  const opencodeV2 = await resolveOpenCodeV2Command();
-  if (!opencodeV2) return t.skip('set MYAI_OPENCODE_V2_BIN to run the V2 integration test');
+test('Kilo V2 discovers the project plugin and sends the bundled bootstrap to a local provider', { timeout: 30_000 }, async (t) => {
+  const fixture = await setup(t, 'MYAI_KILO_BIN', ['kilo2', 'kilo'], /^kilo2\s|(?:^|\s)v?2\./);
+  if (!fixture) return;
 
-  const stub = await startStubProvider();
-  t.after(() => stub.close());
+  const { dirs, config, stub } = fixture;
+  await fs.cp(path.join(repoRoot, '.kilo2'), path.join(dirs.project, '.kilo2'), { recursive: true });
+  await fs.cp(path.join(repoRoot, '.opencode/plugins'), path.join(dirs.project, '.opencode/plugins'), { recursive: true });
+  const bundledSkill = path.join('skills', 'using-my-skills', 'SKILL.md');
+  await fs.mkdir(path.join(dirs.project, path.dirname(bundledSkill)), { recursive: true });
+  await fs.copyFile(path.join(repoRoot, bundledSkill), path.join(dirs.project, bundledSkill));
+  await fs.writeFile(path.join(dirs.project, 'kilo2.json'), JSON.stringify(config));
+  await run(fixture, dirs.project);
 
-  const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'myai-v2-gpt5-'));
-  t.after(() => fs.promises.rm(tempDir, { recursive: true, force: true }));
-  const dirs = await makeIsolatedDirs(tempDir);
-  await writeGlobalProviderConfig(dirs, stub.url);
-
-  // Bake plugin options through a project-local wrapper so V2 local discovery
-  // loads the hybrid entrypoint with GPT-5 helper enabled.
-  const entry = path.join(dirs.project, '.opencode/plugins/index.js');
-  await fs.promises.mkdir(path.dirname(entry), { recursive: true });
-  await fs.promises.writeFile(entry, `
-import plugin from ${JSON.stringify(pathToFileURL(path.join(repoRoot, '.opencode/plugins/index.js')).href)};
-export default {
-  ...plugin,
-  setup(ctx) {
-    return plugin.setup({ ...ctx, options: { usingMySkills: { enabled: false }, gpt5StyleHelper: { enabled: true } } });
-  },
-};
-`, 'utf8');
-
-  await runV2(opencodeV2, dirs.project, dirs, [
-    'run', '--standalone', '-m', 'stub/gpt-5-stub',
-    'Reply with the marker you were given.',
-  ]);
-
-  assert.match(
-    stub.requestText(),
-    /MYAI_GPT5_STYLE_HELPER/,
-    'the provider request must contain the injected GPT-5 style helper',
-  );
+  const requests = stub.requestText();
+  assert.ok(requests.includes('MYAI_SKILLS_BOOTSTRAP') && requests.includes('## Workflow Routes'),
+    'the provider must receive the bundled bootstrap');
 });

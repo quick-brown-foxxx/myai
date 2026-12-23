@@ -87,30 +87,10 @@ default text/documentation writing style.
 
 TODO
 
-#### Opencode
+#### OpenCode V2
 
-Add this to `opencode.json`:
-
-```jsonc
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugin": [
-    [
-      "myai@git+https://github.com/quick-brown-foxxx/myai.git",
-      {
-        "usingMySkills": { "enabled": true }, // myai skills guide auto injection
-        "gpt5StyleHelper": { "enabled": true } // writing style for gpt-5*
-      }
-    ]
-  ]
-}
-```
-
-Restart OpenCode after changing plugin config.
-
-For **OpenCode V2**, use the `plugins` key and the object form. V2 discovers
-`.opencode/plugins/` automatically, and the plugin entrypoint supports both
-hosts:
+OpenCode discovers `.opencode/plugins/` in this repository. To install the
+package elsewhere, add this to `opencode.json`:
 
 ```jsonc
 {
@@ -137,41 +117,11 @@ hosts:
 
 #### KiloCode
 
-KiloCode is based on OpenCode and supports the same plugin API. This repo has
-KiloCode project config and a canonical plugin entrypoint:
+Kilo V2 discovers `.kilo2/plugins/index.js` when run from this repository.
+The entrypoint uses the same implementation as the OpenCode plugin.
 
-```text
-kilo.json
-.kilo/plugin/index.js -> re-exports from .opencode/plugins/
-```
-
-Add this to `kilo.json`:
-
-```jsonc
-{
-  "$schema": "https://app.kilo.ai/config.json",
-  "plugin": [
-    [
-      "myai@git+https://github.com/quick-brown-foxxx/myai.git",
-      {
-        "usingMySkills": { "enabled": true }, // myai skills guide auto injection
-        "gpt5StyleHelper": { "enabled": true } // writing style for gpt-5*
-      }
-    ]
-  ]
-}
-```
-
-Restart KiloCode after changing plugin config.
-
-> **Updating git-installed plugins:** KiloCode uses the same cache as OpenCode
-> (`~/.cache/opencode/packages/` on Linux). To force an update, quit KiloCode,
-> remove the plugin directory from the cache, then restart. For reproducible
-> installs, pin to a commit SHA:
-> `myai@git+https://github.com/quick-brown-foxxx/myai.git#<sha>`.
-
-When running KiloCode from this project directory, the `.kilo/plugin/index.js`
-entrypoint is auto-discovered — no config changes needed.
+To install the package in another project, use the V2 `plugins` example
+above in `kilo2.json`. See the [Kilo V2 config notes](https://github.com/Kilo-Org/kilocode/issues/15326).
 
 #### Other Tools
 
@@ -430,6 +380,21 @@ npx -y skills add quick-brown-foxxx/myai \
   -s 'ai-edge-research' \
   -s 'writing-upstream-bug-reports'
 ```
+
+## Tests
+
+Run `npm test` for the validator, plugin hooks, and CLI smoke tests. The V2
+smokes use a local stub provider in temporary workspaces and need no account.
+The packed OpenCode smoke uses npm and tar to test the published file layout.
+
+| Runtime | Selection |
+| --- | --- |
+| OpenCode V2 | Discover a V2 executable locally, or set `MYAI_OPENCODE_V2_BIN`. |
+| Kilo V2 | Discover `kilo2` or `kilo`, or set `MYAI_KILO_BIN`. |
+
+Use raw CLI paths if a wrapper depends on personal config. Missing optional
+runtimes are reported as skips. An explicitly configured executable must
+pass its version probe and test.
 
 ## License
 

@@ -26,8 +26,7 @@ myai/
 |   `-- <skill>/SKILL.md     Canonical skill files, plus optional references/scripts.
 |-- .opencode/opencode.json OpenCode project config.
 |-- .opencode/plugins/      Shared plugin implementation (OpenCode + KiloCode).
-|-- .kilo/plugin/           KiloCode canonical plugin entrypoint (re-exports from .opencode/plugins/).
-|-- kilo.json               KiloCode project config (schema-compatible with opencode.json).
+|-- .kilo2/plugins/         Kilo V2 plugin entrypoint.
 |-- .claude-plugin/         Claude plugin metadata.
 |-- hooks/                  Claude-style session bootstrap hooks.
 |-- scripts/validate-skills.js  Repository-wide canonical skill validator.
@@ -90,9 +89,8 @@ session start; they do not install the full skill set.
 
 ```text
 OpenCode project config     -> .opencode/opencode.json
-KiloCode project config     -> kilo.json
-KiloCode plugin entrypoint  -> .kilo/plugin/index.js
-OpenCode package entrypoint -> package.json -> .opencode/plugins/index.js (hybrid V1+V2)
+Kilo V2 plugin entrypoint   -> .kilo2/plugins/index.js
+OpenCode package entrypoint -> package.json -> .opencode/plugins/index.js (V2)
 Feature logic               -> .opencode/plugins/<feature>/index.js and core.js
 Claude plugin metadata      -> .claude-plugin/plugin.json and marketplace.json
 Claude-style hook           -> hooks/hooks.json -> hooks/session-start
@@ -101,11 +99,11 @@ Claude-style hook           -> hooks/hooks.json -> hooks/session-start
 When editing bootstrap behavior:
 
 - Edit `skills/using-my-skills/SKILL.md` for bootstrap content.
-- Edit `.opencode/plugins/index.js` for the hybrid V1 `server()` / V2 `setup()` entrypoint.
+- Edit `.opencode/plugins/index.js` for the V2 `setup()` entrypoint.
 - Edit `.opencode/plugins/using-my-skills/` for bootstrap injection logic. Keep
   feature modules free of a `default` export so V2 local discovery does not load
   them as extra plugins.
-- Edit `.kilo/plugin/index.js` only when KiloCode needs a divergent plugin entrypoint.
+- Keep the Kilo V2 entrypoint as a re-export of the shared plugin.
 - Edit `hooks/session-start` only for Claude-style hook output.
 - Keep the injected `MYAI_SKILLS_BOOTSTRAP` marker stable unless all adapters and
   docs are updated together.
