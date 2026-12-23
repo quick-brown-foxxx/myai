@@ -87,41 +87,33 @@ default text/documentation writing style.
 
 TODO
 
-#### OpenCode V2
+#### OpenCode and Kilo V2
 
-OpenCode discovers `.opencode/plugins/` in this repository. To install the
-package elsewhere, add this to `opencode.json`:
+Add this to `opencode.json` or `kilo2.json`:
 
 ```jsonc
 {
-  "$schema": "https://opencode.ai/config.json",
   "plugins": [
     {
-      "package": "myai@git+https://github.com/quick-brown-foxxx/myai.git",
+      "package": "myai@git+https://github.com/quick-brown-foxxx/myai.git#master",
       "options": {
-        "usingMySkills": { "enabled": true }, // myai skills guide auto injection
-        "gpt5StyleHelper": { "enabled": true } // writing style for gpt-5*
+        "usingMySkills": { "enabled": true },
+        "gpt5StyleHelper": { "enabled": true }
       }
     }
   ]
 }
 ```
 
-> **Updating git-installed plugins:** OpenCode usually not auto updates plugins installed from git.
-> To force an update, quit OpenCode, remove the plugin directory under the
-> OS cache path (`~/.cache/opencode/packages/` on Linux,
-> `~/Library/Caches/opencode/packages/` on macOS,
-> `%LOCALAPPDATA%\\opencode\\Cache\\packages\\` on Windows), then restart
-> OpenCode. For reproducible installs and auto updates, prefer pinning the git plugin to a commit
-> SHA, eg `myai@git+https://github.com/quick-brown-foxxx/myai.git#<sha>`.
+OpenCode follows `#master` automatically. Update Kilo manually, or force a
+check and update in OpenCode:
 
-#### KiloCode
+```bash
+opencode plugin update 'myai@git+https://github.com/quick-brown-foxxx/myai.git#master'
+kilo plugin update 'myai@git+https://github.com/quick-brown-foxxx/myai.git#master'
+```
 
-Kilo V2 discovers `.kilo2/plugins/index.js` when run from this repository.
-The entrypoint uses the same implementation as the OpenCode plugin.
-
-To install the package in another project, use the V2 `plugins` example
-above in `kilo2.json`. See the [Kilo V2 config notes](https://github.com/Kilo-Org/kilocode/issues/15326).
+Use a full commit hash instead of `master` to pin the plugin.
 
 #### Other Tools
 
@@ -134,8 +126,6 @@ npx -y skills add quick-brown-foxxx/myai \
 ```
 
 > No alternative installation methods for `gpt5-style helper` now.
-
-Restart OpenCode after changing plugin files or config.
 
 ## Useful files for humans
 
