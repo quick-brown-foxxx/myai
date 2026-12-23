@@ -1,5 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 
 test('root plugin exposes one V2 default export', async () => {
   /*
@@ -17,21 +22,28 @@ test('root plugin exposes one V2 default export', async () => {
   assert.equal('server' in module.default, false);
 });
 
-test('feature modules are implementation only, not plugin entrypoints', async () => {
+test('feature modules live outside V2 local plugin discovery', async () => {
   /*
-  Scenario: V2 local discovery walks into .opencode/plugins/<feature>/index.js
-    Given the feature entrypoint and shared core modules
-    When OpenCode V2 evaluates them as plugin candidates
-    Then none of them exposes a default export
-    And the entrypoint modules export only plain functions
+  Scenario: V2 local discovery scans .opencode/plugins/
+    Given the plugin directory and feature implementation directory
+    When OpenCode V2 evaluates local plugin candidates
+    Then .opencode/plugins contains only the root plugin entrypoint
+    And the feature modules under .opencode/myai-plugin expose no default export
+    And the feature entrypoints export only plain functions
   */
+  const pluginEntries = fs.readdirSync(path.join(repoRoot, '.opencode/plugins'), { withFileTypes: true });
+  assert.deepEqual(
+    pluginEntries.map((entry) => ({ name: entry.name, directory: entry.isDirectory() })),
+    [{ name: 'index.js', directory: false }],
+  );
+
   const entryModules = [
-    await import('../.opencode/plugins/using-my-skills/index.js'),
-    await import('../.opencode/plugins/gpt5-style-helper/index.js'),
+    await import('../.opencode/myai-plugin/using-my-skills/index.js'),
+    await import('../.opencode/myai-plugin/gpt5-style-helper/index.js'),
   ];
   const coreModules = [
-    await import('../.opencode/plugins/using-my-skills/core.js'),
-    await import('../.opencode/plugins/gpt5-style-helper/core.js'),
+    await import('../.opencode/myai-plugin/using-my-skills/core.js'),
+    await import('../.opencode/myai-plugin/gpt5-style-helper/core.js'),
   ];
 
   for (const module of [...entryModules, ...coreModules]) {

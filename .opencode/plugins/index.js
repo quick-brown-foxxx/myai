@@ -3,8 +3,8 @@
  * so local discovery loads only this entrypoint.
  */
 
-import { setupUsingMySkillsV2 } from './using-my-skills/index.js';
-import { setupGpt5StyleHelperV2 } from './gpt5-style-helper/index.js';
+import { setupUsingMySkillsV2 } from '../myai-plugin/using-my-skills/index.js';
+import { setupGpt5StyleHelperV2 } from '../myai-plugin/gpt5-style-helper/index.js';
 
 const isEnabled = (value, defaultValue) => value?.enabled ?? defaultValue;
 

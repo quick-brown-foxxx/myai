@@ -44,7 +44,7 @@ async function setup(t, envVar, names, expectedVersion) {
 }
 
 async function run({ dirs, runtime }, cwd, env = isolatedEnv(dirs)) {
-  await spawnCollect(runtime.command, [
+  return spawnCollect(runtime.command, [
     'run', '--standalone', '-m', 'stub/gpt-5-stub', 'Reply with a short greeting.',
   ], { env, cwd, timeout: 20_000, maxBuffer: 1024 * 1024 });
 }
@@ -58,6 +58,7 @@ test('OpenCode V2 loads the packed plugin and sends both features to a local pro
   const proofToken = 'MYAI_RESOLVED_CONFIG_DIR_SKILL';
   await writeInstalledBootstrapSkill(dirs.opencodeConfig, proofToken);
   assert.ok(installed.packedFiles.includes('skills/using-my-skills/SKILL.md'));
+  assert.ok(installed.packedFiles.includes('.opencode/myai-plugin/using-my-skills/core.js'));
 
   config.plugins = [{
     package: pathToFileURL(installed.packageDir).href,
@@ -75,6 +76,25 @@ test('OpenCode V2 loads the packed plugin and sends both features to a local pro
   }), 'one system prompt must contain the selected bootstrap and the style helper');
 });
 
+test('OpenCode V2 local discovery loads only the project plugin entrypoint', { timeout: 90_000 }, async (t) => {
+  const fixture = await setup(t, 'MYAI_OPENCODE_V2_BIN', ['opencode-v2', 'opencode2', 'opencode'], /(?:^|\s)v?2\./);
+  if (!fixture) return;
+
+  const { dirs, config, stub } = fixture;
+  await fs.cp(path.join(repoRoot, '.opencode/plugins'), path.join(dirs.project, '.opencode/plugins'), { recursive: true });
+  await fs.cp(path.join(repoRoot, '.opencode/myai-plugin'), path.join(dirs.project, '.opencode/myai-plugin'), { recursive: true });
+  const bundledSkill = path.join('skills', 'using-my-skills', 'SKILL.md');
+  await fs.mkdir(path.join(dirs.project, path.dirname(bundledSkill)), { recursive: true });
+  await fs.copyFile(path.join(repoRoot, bundledSkill), path.join(dirs.project, bundledSkill));
+  await fs.writeFile(path.join(dirs.project, 'opencode.json'), JSON.stringify(config));
+
+  await run(fixture, dirs.project);
+
+  assert.match(stub.requestText(), /MYAI_SKILLS_BOOTSTRAP/);
+  const log = await fs.readFile(path.join(dirs.data, 'opencode', 'log', 'opencode.log'), 'utf8');
+  assert.doesNotMatch(log, /failed to load plugin/);
+});
+
 test('Kilo V2 discovers the project plugin and sends the bundled bootstrap to a local provider', { timeout: 30_000 }, async (t) => {
   const fixture = await setup(t, 'MYAI_KILO_BIN', ['kilo2', 'kilo'], /^kilo2\s|(?:^|\s)v?2\./);
   if (!fixture) return;
@@ -82,6 +102,7 @@ test('Kilo V2 discovers the project plugin and sends the bundled bootstrap to a 
   const { dirs, config, stub } = fixture;
   await fs.cp(path.join(repoRoot, '.kilo2'), path.join(dirs.project, '.kilo2'), { recursive: true });
   await fs.cp(path.join(repoRoot, '.opencode/plugins'), path.join(dirs.project, '.opencode/plugins'), { recursive: true });
+  await fs.cp(path.join(repoRoot, '.opencode/myai-plugin'), path.join(dirs.project, '.opencode/myai-plugin'), { recursive: true });
   const bundledSkill = path.join('skills', 'using-my-skills', 'SKILL.md');
   await fs.mkdir(path.join(dirs.project, path.dirname(bundledSkill)), { recursive: true });
   await fs.copyFile(path.join(repoRoot, bundledSkill), path.join(dirs.project, bundledSkill));

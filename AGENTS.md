@@ -25,7 +25,8 @@ myai/
 |   |-- AGENTS.md            Router back to the skill map for AGENTS-aware tools.
 |   `-- <skill>/SKILL.md     Canonical skill files, plus optional references/scripts.
 |-- .opencode/opencode.json OpenCode project config.
-|-- .opencode/plugins/      Shared plugin implementation (OpenCode + KiloCode).
+|-- .opencode/plugins/      Shared plugin entrypoint (OpenCode + KiloCode).
+|-- .opencode/myai-plugin/  Feature implementation modules (not plugin candidates).
 |-- .kilo2/plugins/         Kilo V2 plugin entrypoint.
 |-- .claude-plugin/         Claude plugin metadata.
 |-- hooks/                  Claude-style session bootstrap hooks.
@@ -91,7 +92,7 @@ session start; they do not install the full skill set.
 OpenCode project config     -> .opencode/opencode.json
 Kilo V2 plugin entrypoint   -> .kilo2/plugins/index.js
 OpenCode package entrypoint -> package.json -> .opencode/plugins/index.js (V2)
-Feature logic               -> .opencode/plugins/<feature>/index.js and core.js
+Feature logic               -> .opencode/myai-plugin/<feature>/index.js and core.js
 Claude plugin metadata      -> .claude-plugin/plugin.json and marketplace.json
 Claude-style hook           -> hooks/hooks.json -> hooks/session-start
 ```
@@ -99,10 +100,12 @@ Claude-style hook           -> hooks/hooks.json -> hooks/session-start
 When editing bootstrap behavior:
 
 - Edit `skills/using-my-skills/SKILL.md` for bootstrap content.
-- Edit `.opencode/plugins/index.js` for the V2 `setup()` entrypoint.
-- Edit `.opencode/plugins/using-my-skills/` for bootstrap injection logic. Keep
-  feature modules free of a `default` export so V2 local discovery does not load
-  them as extra plugins.
+- Edit `.opencode/plugins/index.js` for the V2 `setup()` entrypoint. Keep
+  `.opencode/plugins/` limited to real plugin entrypoints.
+- Edit `.opencode/myai-plugin/using-my-skills/` for bootstrap injection logic.
+  Keep feature modules outside `.opencode/plugins/`; V2 local discovery treats
+  every top-level entry there as a plugin candidate and rejects modules without
+  a default export.
 - Keep the Kilo V2 entrypoint as a re-export of the shared plugin.
 - Edit `hooks/session-start` only for Claude-style hook output.
 - Keep the injected `MYAI_SKILLS_BOOTSTRAP` marker stable unless all adapters and

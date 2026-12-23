@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createGpt5StyleContextHook } from '../.opencode/plugins/gpt5-style-helper/core.js';
+import { createGpt5StyleContextHook } from '../.opencode/myai-plugin/gpt5-style-helper/core.js';
 
 const v2Text = (text) => ({ type: 'text', text });
 const v2User = (id, content) => ({ id, role: 'user', content });
 
 test('V2 context hook injects the full helper into GPT-5 system parts', async () => {
-  const hook = createGpt5StyleContextHook({ baseDir: new URL('../.opencode/plugins/gpt5-style-helper/', import.meta.url) });
+  const hook = createGpt5StyleContextHook({ baseDir: new URL('../.opencode/myai-plugin/gpt5-style-helper/', import.meta.url) });
   const event = {
     model: { providerID: 'openai', id: 'openai/gpt-5.5' },
     sessionID: 'session',
@@ -28,7 +28,7 @@ test('V2 context hook injects the full helper into GPT-5 system parts', async ()
 
 test('V2 context hook appends a reminder after the token threshold', async () => {
   const hook = createGpt5StyleContextHook({
-    baseDir: new URL('../.opencode/plugins/gpt5-style-helper/', import.meta.url),
+    baseDir: new URL('../.opencode/myai-plugin/gpt5-style-helper/', import.meta.url),
     tokenInterval: 10,
     turnInterval: 99,
   });
@@ -59,7 +59,7 @@ test('V2 context hook reminds after compaction auto-continue regardless of thres
     Then the short style reminder is injected anyway
   */
   const hook = createGpt5StyleContextHook({
-    baseDir: new URL('../.opencode/plugins/gpt5-style-helper/', import.meta.url),
+    baseDir: new URL('../.opencode/myai-plugin/gpt5-style-helper/', import.meta.url),
     tokenInterval: 1_000_000,
     turnInterval: 1_000_000,
   });
@@ -81,7 +81,7 @@ test('V2 context hook reminds after compaction auto-continue regardless of thres
 
 test('V2 context hook leaves non-GPT-5 history untouched', async () => {
   const hook = createGpt5StyleContextHook({
-    baseDir: new URL('../.opencode/plugins/gpt5-style-helper/', import.meta.url),
+    baseDir: new URL('../.opencode/myai-plugin/gpt5-style-helper/', import.meta.url),
     tokenInterval: 10,
     turnInterval: 1,
   });
