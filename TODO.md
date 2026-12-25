@@ -21,6 +21,7 @@
   - reviewer subagents should use relevant architecting/test-strategy and so on skills
 
 - later new collections to .tmp/:
+  - <https://hub.mos.ru/auroraos/ai/skills>
   - <https://github.com/anomalyco/opencode/tree/dev/.opencode/skills/improve-codebase-architecture>
   - <https://github.com/GoogleChrome/modern-web-guidance-src>
 
